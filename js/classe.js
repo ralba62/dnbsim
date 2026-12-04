@@ -230,31 +230,62 @@
     return o;
   }
 
+  var colOuvertes = {}; // garde ouverts les blocs que le professeur a dépliés
   function blocColonnes(titre, tab, modeEpreuves) {
-    var det = document.createElement("details");
-    det.className = "carte-col";
-    var n = tab.affect.filter(function (a) { return a; }).length;
-    det.innerHTML = "<summary>" + titre + " · " + n + " colonne" + (n > 1 ? "s" : "") + " utilisée" + (n > 1 ? "s" : "") + " sur " + tab.entetes.length + "</summary>";
-    var grille = document.createElement("div");
-    grille.className = "colonnes";
     var opts = options(modeEpreuves);
-    tab.entetes.forEach(function (h, i) {
+    function caseCol(i) {
       var d = document.createElement("div");
       d.className = "col" + (tab.affect[i] ? "" : " ignoree");
       var id = "col-" + Math.random().toString(36).slice(2, 8);
       var lab = document.createElement("label");
       lab.setAttribute("for", id);
-      lab.textContent = h || "(colonne " + (i + 1) + ")";
-      lab.title = h;
+      lab.textContent = tab.entetes[i] || "(colonne " + (i + 1) + ")";
+      lab.title = tab.entetes[i];
       var sel = document.createElement("select");
       sel.id = id;
       opts.forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
       sel.value = tab.affect[i];
-      sel.addEventListener("change", function () { tab.affect[i] = sel.value; d.className = "col" + (sel.value ? "" : " ignoree"); calculer(); });
+      sel.addEventListener("change", function () { tab.affect[i] = sel.value; calculer(); construireColonnes(); });
       d.appendChild(lab); d.appendChild(sel);
-      grille.appendChild(d);
+      return d;
+    }
+    // Colonnes utiles (matières reconnues) et colonnes ignorées (date de naissance, rang, sections…)
+    var utiles = [], ignorees = [];
+    tab.entetes.forEach(function (h, i) {
+      if (tab.affect[i] === "nom") return;
+      if (tab.affect[i]) utiles.push(i);
+      else if (h && !/^moy$/i.test(h)) ignorees.push(i);
     });
+    var manque = modeEpreuves ? [] : R.disciplines.filter(function (d) { return tab.affect.indexOf("cc:" + d.id) < 0; });
+
+    var det = document.createElement("details");
+    det.className = "carte-col" + (manque.length ? " a-voir" : "");
+    det.open = manque.length > 0 || !!colOuvertes[titre];
+    det.addEventListener("toggle", function () { colOuvertes[titre] = det.open; });
+    var etat = manque.length
+      ? "<span class='col-manque'>⚠ introuvable : " + manque.map(function (d) { return d.nom; }).join(", ") + "</span>"
+      : "<span class='col-ok'>✓ " + utiles.length + " colonnes reconnues</span>";
+    det.innerHTML = "<summary>" + titre + " · " + etat + "</summary>";
+
+    var grille = document.createElement("div");
+    grille.className = "colonnes";
+    utiles.forEach(function (i) { grille.appendChild(caseCol(i)); });
     det.appendChild(grille);
+
+    if (ignorees.length) {
+      var aut = document.createElement("details");
+      aut.className = "col-ignorees";
+      aut.open = manque.length > 0 || !!colOuvertes[titre + "|ign"];
+      aut.addEventListener("toggle", function () { colOuvertes[titre + "|ign"] = aut.open; });
+      aut.innerHTML = "<summary>" + ignorees.length + " colonne" + (ignorees.length > 1 ? "s" : "") + " ignorée" + (ignorees.length > 1 ? "s" : "") + "</summary>" +
+        (manque.length ? "<p class='aide'>Retrouvez ci-dessous la colonne de " + manque.map(function (d) { return d.nom; }).join(", ") + " et choisissez la matière dans la liste.</p>" : "");
+      var g2 = document.createElement("div");
+      g2.className = "colonnes";
+      ignorees.forEach(function (i) { g2.appendChild(caseCol(i)); });
+      aut.appendChild(g2);
+      // En cas de matière introuvable, les colonnes ignorées passent en premier : c'est là qu'elle se cache
+      if (manque.length) det.insertBefore(aut, grille); else det.appendChild(aut);
+    }
     return det;
   }
 

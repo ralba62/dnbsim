@@ -398,6 +398,14 @@ body[data-vue="classe"] h2{font-size:21px; display:flex; align-items:center; gap
 .carte-col{border:1px solid var(--line); border-radius:14px; margin:0 0 10px; padding:0}
 .carte-col > summary{padding:10px 14px}
 .carte-col .colonnes{padding:0 14px 14px}
+.carte-col > summary{font-weight:700}
+.col-ok{color:#137343; font-weight:700}
+.col-manque{color:#A86400; font-weight:700}
+.carte-col.a-voir{border-color:#E8C46A; background:#FFFBEF}
+.col-ignorees{margin:0 14px 14px; font-size:14px}
+.col-ignorees > summary{color:var(--muted); cursor:pointer; padding:4px 0 8px}
+.col-ignorees .colonnes{padding:0}
+.col-ignorees .aide{margin:0 0 8px}
 .manquants{font-size:14px; color:#8A5B00; background:#FFF6DE; border-radius:12px; padding:8px 12px; margin-top:10px}
 .tableau td.rq{text-align:left; white-space:normal; min-width:180px; font-size:13px; color:#8A5B00}
 .tableau td.tr{color:var(--muted)}
