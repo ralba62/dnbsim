@@ -311,6 +311,7 @@
       $("mention-txt").textContent = "Saisis tes moyennes";
       $("fiabilite").textContent = "Ta note apparaît dès la première moyenne.";
       dernierPalier = null;
+      fiche(res);
       return;
     }
 
@@ -343,6 +344,7 @@
 
     detail(res);
     etSi(res);
+    fiche(res);
   }
 
   function detail(res) {
@@ -367,6 +369,83 @@
       f(cc.valeur) + " × 0,4 + " + f(res.moyEpreuves) + " × 0,6 = <strong>" + f(res.finale) + "</strong></div>";
     h += "<p class='aide'>Admis dès 10. Assez bien 12, Bien 14, Très bien 16, félicitations du jury 18.</p>";
     $("detail-calcul").innerHTML = h;
+  }
+
+  /* ---------- Fiche imprimable (une seule page, visible uniquement à l'impression) ---------- */
+  function jaugeFiche(note) {
+    var L = LONG_ARC.toFixed(1), frac = Math.max(0, Math.min(1, note / 20));
+    var tr = " transform='rotate(135 100 100)'";
+    var svg = "<svg viewBox='-14 -6 228 200' class='fi-jauge'><defs><linearGradient id='g-arc-fi' x1='0' y1='1' x2='1' y2='0'>" +
+      "<stop offset='0' stop-color='#0A8FB0'/><stop offset='.55' stop-color='#5B3FD6'/><stop offset='1' stop-color='#B5209A'/></linearGradient></defs>" +
+      "<circle cx='100' cy='100' r='82' fill='none' stroke='#E3E6EF' stroke-width='14' stroke-linecap='round' stroke-dasharray='" + L + " 1000'" + tr + "/>" +
+      "<circle cx='100' cy='100' r='82' fill='none' stroke='url(#g-arc-fi)' stroke-width='14' stroke-linecap='round' stroke-dasharray='" + (LONG_ARC * frac).toFixed(1) + " 1000'" + tr + "/>";
+    R.paliers.slice(1).forEach(function (p) {
+      var a = (135 + 270 * p.min / 20) * Math.PI / 180, on = note + 1e-9 >= p.min;
+      svg += "<circle cx='" + (100 + RAYON * Math.cos(a)).toFixed(1) + "' cy='" + (100 + RAYON * Math.sin(a)).toFixed(1) + "' r='4.5' fill='" + (on ? "#fff" : "#fff") + "' stroke='" + (on ? "#5B3FD6" : "#999") + "' stroke-width='2'/>";
+      svg += "<text x='" + (100 + (RAYON + 17) * Math.cos(a)).toFixed(1) + "' y='" + (100 + (RAYON + 17) * Math.sin(a) + 3.5).toFixed(1) + "' text-anchor='middle' font-size='11' font-weight='700' fill='" + (on ? "#111" : "#888") + "'>" + p.min + "</text>";
+    });
+    svg += "<text x='100' y='108' text-anchor='middle' class='fi-j-val'>" + f(note) + "</text><text x='100' y='132' text-anchor='middle' class='fi-j-sur'>/20</text></svg>";
+    return svg;
+  }
+
+  function fiche(res) {
+    var box = $("fiche");
+    var date = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    var h = "<header class='fi-tete'><div><b>DNBsim</b> · Estimation du brevet " + R.session + "</div><div>" + date + "</div></header>";
+    if (res.finale === null) { box.innerHTML = h + "<p>Aucune moyenne saisie.</p>"; return; }
+    var d = donnees(), cc = res.cc, p = res.palier;
+    var fi = [];
+    if (cc.manquantes.length) fi.push(pluriel(cc.manquantes.length, "moyenne") + " manquante" + (cc.manquantes.length > 1 ? "s" : ""));
+    if (res.nbEstimees) fi.push(pluriel(res.nbEstimees, "épreuve") + " estimée" + (res.nbEstimees > 1 ? "s" : "") + " à partir des moyennes");
+    h += "<section class='fi-res'><div class='fi-note'>" + jaugeFiche(res.finale) + "<div><span>Note finale estimée</span><em>" + p.nom + "</em></div></div>" +
+      "<div class='fi-parts'><div><span>Contrôle continu · 40 %</span><b>" + f(cc.valeur) + "</b></div><div><span>Épreuves · 60 %</span><b>" + f(res.moyEpreuves) + "</b></div></div></section>";
+    h += "<p class='fi-calc'>" + f(cc.valeur) + " × 0,4 + " + f(res.moyEpreuves) + " × 0,6 = <b>" + f(res.finale) + "</b>" + (fi.length ? " · " + fi.join(" · ") : "") + "</p>";
+
+    // Moyennes annuelles
+    var t1 = "<table><thead><tr><th>Moyennes annuelles</th><th class='n'>Moy.</th></tr></thead><tbody>";
+    R.disciplines.forEach(function (x) {
+      var v = d.moyennes[x.id];
+      t1 += "<tr><td>" + x.nom + "</td><td class='n'>" + (v === "D" ? "dispensé(e)" : C.estNombre(v) ? f(v) : "—") + "</td></tr>";
+    });
+    R.facultatifs.forEach(function (fa) {
+      if (!etat.facultatifs[fa.id]) return;
+      var v = d.facultatifs[fa.id];
+      t1 += "<tr class='opt'><td>" + fa.nom + " (option)</td><td class='n'>" + (C.estNombre(v) ? f(v) : "—") + "</td></tr>";
+    });
+    t1 += "</tbody></table>";
+    if (cc.bonus > 0) t1 += "<p class='fi-pt'>Bonus de l'option " + nomDe(R.facultatifs, cc.bonusSource) + " : +" + f(cc.bonus) + " ajouté à la somme des moyennes.</p>";
+
+    // Épreuves
+    var t2 = "<table><thead><tr><th>Épreuves finales</th><th class='n'>Note</th><th class='n'>Coef</th></tr></thead><tbody>";
+    res.epreuves.forEach(function (e) {
+      var nom = e.nom;
+      if (e.id === "sciences" && etat.sciencesChoix.length === 2) nom += " (" + etat.sciencesChoix.map(function (id) { return abrev(id); }).join(", ") + ")";
+      t2 += "<tr><td>" + nom + "</td><td class='n'>" + f(e.note, 1) + (e.source === "estimee" ? "<i>est.</i>" : "") + "</td><td class='n'>" + String(e.coef).replace(".", ",") + "</td></tr>";
+    });
+    t2 += "</tbody></table>";
+
+    // Objectif suivant
+    var suiv = C.palierSuivant(R, res.finale), obj = "";
+    if (suiv) {
+      var r = C.etSi(R, res, suiv.min);
+      obj = "<p class='fi-obj'><b>Prochain objectif : " + suiv.nom + " (" + suiv.min + "/20).</b> Il manque " + f(suiv.min - res.finale) + (suiv.min - res.finale >= 2 ? " points" : " point") + " sur la note finale" +
+        (r.besoinMoy <= 20 ? ", soit " + f(Math.ceil(r.besoinMoy * 10 - 1e-9) / 10, 1) + "/20 de moyenne aux épreuves (au lieu de " + f(res.moyEpreuves, 1) + ")." : " : hors d'atteinte avec les épreuves seules.") + "</p>";
+    }
+    t2 += obj;
+
+    // Tableau des paliers
+    var t3 = "<table class='fi-paliers'><thead><tr><th>Paliers du brevet</th><th class='n'>Seuil</th><th class='n'>Pour toi</th></tr></thead><tbody>";
+    R.paliers.slice(1).forEach(function (q) {
+      var ok = res.finale + 1e-9 >= q.min;
+      t3 += "<tr class='" + (q.id === p.id ? "actuel" : "") + "'><td>" + q.nom + "</td><td class='n'>" + q.min + "</td><td class='n'>" + (ok ? "✓ atteint" : "encore +" + f(q.min - res.finale)) + "</td></tr>";
+    });
+    t3 += "</tbody></table>";
+    t2 += t3;
+
+    h += "<div class='fi-cols'><div>" + t1 + "</div><div>" + t2 + "</div></div>";
+    h += "<p class='fi-avert'><b>Outil de simulation, à titre indicatif.</b> Ces résultats ne sont pas officiels : seul le jury du brevet décide.</p>";
+    h += "<footer class='fi-pied'>Collège Jean Jaurès — Aire-sur-la-Lys · ralba62.github.io/dnbsim</footer>";
+    box.innerHTML = h;
   }
 
   /* ---------- « Et si ? » ---------- */

@@ -437,7 +437,42 @@ body[data-vue="classe"] .puce:has(input:checked) .coche::after{border-color:#fff
 }
 
 /* ---------- impression : toujours clair ---------- */
+.fiche{display:none}
 @media print{
+  @page{size:A4; margin:12mm}
+  body[data-vue="eleve"] #eleve > :not(#fiche), body[data-vue="eleve"] .pied, body[data-vue="eleve"] .top{display:none !important}
+  body[data-vue="eleve"] .fiche{display:flex; flex-direction:column; height:266mm; color:#111; font-family:var(--f-body); font-size:13.5px; line-height:1.4}
+  .fiche b{font-weight:700}
+  .fi-tete{display:flex; justify-content:space-between; align-items:baseline; border-bottom:2.5px solid #111; padding-bottom:8px; font-size:15px}
+  .fi-tete b{font-family:var(--f-display); font-size:24px}
+  .fi-res{display:flex; gap:16px; align-items:stretch; margin:18px 0 8px}
+  .fi-note{flex:1.6; border:2px solid #111; border-radius:14px; padding:10px 18px; display:flex; align-items:center; gap:18px}
+  .fi-note > div{display:flex; flex-direction:column}
+  .fi-jauge{width:240px; height:auto; flex:none; overflow:visible}
+  .fi-j-val{font-family:var(--f-display); font-weight:700; font-size:36px; fill:#111}
+  .fi-j-sur{font-size:13px; fill:#555}
+  .fi-note span,.fi-parts span{font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:#555}
+  .fi-note em{font-style:normal; font-weight:700; font-size:26px; font-family:var(--f-display); line-height:1.15; margin-top:6px}
+  .fi-parts{flex:1; display:flex; flex-direction:column; gap:10px}
+  .fi-parts div{flex:1; border:1px solid #bbb; border-radius:14px; padding:8px 16px; display:flex; flex-direction:column; justify-content:center}
+  .fi-parts b{font-family:var(--f-display); font-size:30px}
+  .fi-calc{margin:0 0 16px; color:#333; font-size:13px}
+  .fi-cols{flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; gap:22px}
+  .fi-cols > div{display:flex; flex-direction:column; min-height:0}
+  .fi-cols > div:first-child table{flex:1}
+  .fiche table{width:100%; border-collapse:collapse}
+  .fiche th{text-align:left; font-size:12px; text-transform:uppercase; letter-spacing:.05em; border-bottom:2px solid #111; padding:5px 6px}
+  .fiche td{padding:5px 6px; border-bottom:1px solid #ddd}
+  .fiche .n{text-align:right; white-space:nowrap}
+  .fiche td i{font-style:normal; font-size:10.5px; color:#666; margin-left:4px}
+  .fiche tr.opt td{color:#444; font-style:italic}
+  .fi-pt{margin:8px 0 0; font-size:12px; color:#444}
+  .fi-obj{margin:16px 0; padding:10px 12px; border:1.5px solid #5B3FD6; border-radius:10px}
+  .fi-paliers{margin-top:auto}
+  .fi-paliers tr.actuel td{font-weight:700; background:#EEEAFE}
+  .fi-avert{margin:18px 0 0; padding:10px 14px; border-left:4px solid #111; background:#f2f2f2; font-size:12px}
+  .fi-pied{margin-top:10px; font-size:11px; color:#666; text-align:center}
+
   html body[data-vue]{
     --bg:#fff; --bg-2:#fff; --surface:#fff; --surface-2:#F3F4F8; --surface-3:#E3E6EF;
     --line:#D5D9E4; --line-2:#C2C8D6; --ink:#111; --muted:#444; --dim:#777;

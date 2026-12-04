@@ -11,7 +11,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/space-grotesk-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=11">
 <script>
   /* Thème choisi par l'élève (sinon celui de l'appareil), appliqué avant l'affichage */
   (function () {
@@ -49,13 +49,14 @@
 
 <!-- =========================== ESPACE ÉLÈVE =========================== -->
 <section id="eleve" class="vue" aria-labelledby="t-eleve">
+  <div id="fiche" class="fiche" aria-hidden="true"></div>
 
   <div class="hero">
    <div class="hero-txt">
     <p class="kicker">Brevet · session <span data-session>2026</span></p>
     <h1 id="t-eleve">Ton brevet, <span class="grad">en direct</span>.</h1>
     <p class="hero-sous">Entre tes moyennes : ta note se recalcule à chaque chiffre. Vise la mention suivante et découvre ce qu'il te faut pour l'atteindre.</p>
-    <p class="hero-avert">Simulation à titre indicatif, pas un résultat officiel.</p>
+    <p class="hero-avert">Ceci est une simulation : seul le jury du brevet donnera ta note officielle.</p>
     <ol class="quete" aria-label="Ta progression">
       <li><a href="#niv-1"><span class="q-num">1</span><span class="q-txt">Profil</span><span class="q-etat" id="q-1">prêt</span></a></li>
       <li><a href="#niv-2"><span class="q-num">2</span><span class="q-txt">Moyennes</span><span class="q-etat" id="q-2">0/12</span></a><i class="q-barre"><i id="qb-2"></i></i></li>
@@ -224,7 +225,7 @@
           <button type="button" class="btn" id="btn-imprimer"><span data-icone="imprimer"></span>Imprimer / PDF</button>
           <button type="button" class="btn btn-sec" id="btn-reset"><span data-icone="reinit"></span>Tout réinitialiser</button>
         </div>
-        <p class="avert" role="note"><strong>Outil de simulation, à titre indicatif.</strong> Ces résultats ne sont pas officiels et n'ont aucune valeur d'engagement : seul le jury du brevet décide, et l'académie peut harmoniser les notes.</p>
+        <p class="avert" role="note"><strong>Outil de simulation, à titre indicatif.</strong> Ces résultats ne sont pas officiels et n'ont aucune valeur d'engagement : seul le jury du brevet décide.</p>
         <p class="sauve">Tes notes restent sur cet appareil.</p>
       </div>
     </aside>
@@ -243,7 +244,7 @@
   <div class="classe-tete">
     <h1 id="t-classe">Mode classe</h1>
     <p class="lead">Estimez le résultat de toute une classe à partir d'un export de moyennes annuelles (Pronote, tableur). <strong>Le fichier est lu uniquement sur votre ordinateur</strong> : rien n'est envoyé sur Internet, rien n'est conservé après fermeture de la page.</p>
-    <p class="avert" role="note"><strong>Outil de simulation, à titre indicatif.</strong> Les résultats ne sont pas officiels : seul le jury du brevet décide, et l'académie peut harmoniser les notes.</p>
+    <p class="avert" role="note"><strong>Outil de simulation, à titre indicatif.</strong> Les résultats ne sont pas officiels : seul le jury du brevet décide.</p>
   </div>
 
   <section class="carte" aria-labelledby="t-import">
@@ -296,7 +297,7 @@
 </main>
 
 <footer class="pied">
-  <p class="pied-avert"><strong>DNBsim est un outil de simulation pédagogique.</strong> Ses résultats sont donnés à titre indicatif et ne peuvent pas être considérés comme officiels.</p>
+  <p class="pied-avert"><strong>DNBsim est un outil de simulation pédagogique.</strong> Ces résultats sont donnés à titre indicatif et ne peuvent pas être considérés comme officiels.</p>
   <p><strong>Collège Jean Jaurès — Aire-sur-la-Lys</strong> · Créé par R. Alba, professeur de technologie</p>
   <p>Règles officielles : <a href="https://eduscol.education.gouv.fr/5604/modalites-d-attribution-du-diplome-national-du-brevet" target="_blank" rel="noopener">Éduscol</a> · <a href="https://www.education.gouv.fr/bo/2025/Hebdo33/MENE2515977N" target="_blank" rel="noopener">note de service du 2 septembre 2025</a></p>
   <details class="legal">
@@ -306,10 +307,10 @@
   </details>
 </footer>
 
-<script src="js/regles-dnb.js?v=8"></script>
-<script src="js/apparence.js?v=8"></script>
-<script src="js/calcul.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
-<script src="js/classe.js?v=8"></script>
+<script src="js/regles-dnb.js?v=11"></script>
+<script src="js/apparence.js?v=11"></script>
+<script src="js/calcul.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
+<script src="js/classe.js?v=11"></script>
 </body>
 </html>
