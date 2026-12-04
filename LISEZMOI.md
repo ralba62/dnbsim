@@ -1,6 +1,6 @@
 # DNBsim — simulateur du brevet
 
-Estimation de la note au Diplôme national du brevet (règles de la session 2026) :
+Estimation de la note au Diplôme national du brevet (règles de la session 2027) :
 - **Mon estimation** : l'élève saisit ses moyennes annuelles de 3e et, s'il les a, ses notes d'épreuves ; les épreuves manquantes sont estimées à partir des moyennes.
 - **Mode classe** : l'enseignant dépose les exports CSV de Pronote (un par trimestre, 1 à 3 fichiers) et, s'il en a, un fichier de brevet blanc ; il obtient l'estimation de toute la classe, avec les moyennes « Abs » et « N.R. » signalées, un bouton pour masquer les noms et un export CSV.
 

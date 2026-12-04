@@ -10,7 +10,23 @@
   /* sources[0..2] = trimestres 1 à 3 ; sources[3] = tableau de moyennes annuelles ; blanc = brevet blanc */
   var sources = [null, null, null, null], blanc = null;
   var sciencesChoix = [], tri = { col: "finale", sens: -1 }, resultats = [], masquer = false;
-  // Corrections manuelles, en mémoire seulement : corrections[clé élève]["cc:francais"] = 12 | "D" | null
+  // Noms masqués : numéros tirés au hasard à chaque masquage (aucun lien avec l'ordre alphabétique),
+  // et jetons opaques dans la page (le nom n'apparaît nulle part, même dans le code HTML).
+  var numeros = {}, jetons = {}, compteurJeton = 0, orphelins = [];
+  function melanger() {
+    var cles = resultats.map(function (r) { return r.cle; });
+    for (var i = cles.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = cles[i]; cles[i] = cles[j]; cles[j] = t;
+    }
+    numeros = {};
+    cles.forEach(function (c, i) { numeros[c] = i + 1; });
+  }
+  function jeton(cle) {
+    if (!jetons[cle]) jetons[cle] = "e" + (++compteurJeton) + "-" + Math.random().toString(36).slice(2, 8);
+    return jetons[cle];
+  }
+  // Corrections manuelles, en mémoire seulement :
+  // corrections[clé élève]["cc:francais"] = 12 | "D" (dispensé) | "NR" (non noté) | "ABS" (absent) | null (vide)
   var corrections = {};
   var NOMS_SOURCES = ["Trimestre 1", "Trimestre 2", "Trimestre 3", "Moyennes annuelles"];
 
@@ -301,7 +317,7 @@
       });
     });
 
-    var orphelins = [];
+    orphelins = [];
     if (blanc) {
       blanc.lignes.forEach(function (l) {
         var nom = nomLigne(blanc, l);
@@ -328,7 +344,7 @@
         var nums = liste.filter(function (x) { return x.c.t === "num"; }).map(function (x) { return x.c.v; });
         var disp = liste.some(function (x) { return x.c.t === "disp"; });
         liste.forEach(function (x) {
-          if (signal[x.c.t]) (signal[x.c.t][id] = signal[x.c.t][id] || []).push(x.s < 3 ? "T" + (x.s + 1) : "");
+          if (signal[x.c.t]) (signal[x.c.t][a] = signal[x.c.t][a] || []).push(x.s < 3 ? "T" + (x.s + 1) : "");
         });
         var cible = type === "cc" ? d.moyennes : type === "fac" ? d.facultatifs : d.epreuves;
         if (nums.length) cible[id] = nums.reduce(function (x, y) { return x + y; }, 0) / nums.length;
@@ -340,21 +356,25 @@
       // Valeurs automatiques (avant correction), puis corrections manuelles du professeur
       var auto = { moyennes: Object.assign({}, d.moyennes), facultatifs: Object.assign({}, d.facultatifs), epreuves: Object.assign({}, d.epreuves) };
       var corr = corrections[k] || {}, corriges = {};
+      var etiquettes = [];
       Object.keys(corr).forEach(function (a) {
-        var q = a.split(":");
-        (q[0] === "cc" ? d.moyennes : q[0] === "fac" ? d.facultatifs : d.epreuves)[q[1]] = corr[a];
-        corriges[q[1]] = true;
+        var q = a.split(":"), v = corr[a];
+        var val = v === "NR" ? null : v === "ABS" ? (q[0] === "ep" ? 0 : null) : v; // absent à une épreuve = 0
+        (q[0] === "cc" ? d.moyennes : q[0] === "fac" ? d.facultatifs : d.epreuves)[q[1]] = val;
+        corriges[a] = true;
+        etiquettes.push((q[0] === "ep" ? "épreuve " : "") + ((A[q[1]] || {}).abrev || q[1]) +
+          ({ NR: " N.R.", ABS: q[0] === "ep" ? " Abs (0)" : " Abs", D: " Disp" }[v] || (v === null ? " vide" : "")));
       });
 
       // Remarques regroupées : « N.R. Fr (T1) · Abs HG, EMC (T1, T2) » ou « Abs partout »
       var nbCc = Object.keys(e.cellules).filter(function (a) { return a.indexOf("cc:") === 0; }).length;
       [["nr", "N.R."], ["abs", "Abs"], ["illisible", "illisible"]].forEach(function (t) {
-        var ids = Object.keys(signal[t[0]]).filter(function (id) { return !corriges[id]; });
+        var ids = Object.keys(signal[t[0]]).filter(function (a) { return !corriges[a]; });
         if (!ids.length) return;
         if (t[0] === "abs" && nbCc && ids.length >= nbCc) { rq.push("Abs partout"); return; }
         var parTrim = {};
-        ids.forEach(function (id) {
-          var k = signal[t[0]][id].filter(Boolean).join(", ");
+        ids.forEach(function (a) {
+          var k = signal[t[0]][a].filter(Boolean).join(", "), id = a.split(":")[1];
           (parTrim[k] = parTrim[k] || []).push((A[id] || {}).abrev || id);
         });
         Object.keys(parTrim).forEach(function (k) { rq.push(t[1] + " " + parTrim[k].join(", ") + (k ? " (" + k + ")" : "")); });
@@ -366,32 +386,39 @@
       var trims = e.sources.filter(function (s) { return s < 3; }).length;
       r.trims = nbTrim ? trims + "/" + nbTrim : "—";
       if (nbTrim && trims < nbTrim) rq.unshift("absent de " + (nbTrim - trims) + " fichier" + (nbTrim - trims > 1 ? "s" : ""));
-      var manq = r.cc.manquantes.filter(function (id) { return !corriges[id] && (!e.cellules["cc:" + id] || !e.cellules["cc:" + id].length); });
+      var manq = r.cc.manquantes.filter(function (id) { return !corriges["cc:" + id] && (!e.cellules["cc:" + id] || !e.cellules["cc:" + id].length); });
       if (manq.length && manq.length < R.disciplines.length) rq.push("sans moyenne : " + manq.map(function (id) { return (A[id] || {}).abrev || id; }).join(", "));
       r.remarques = rq;
-      r.incomplet = rq.length > 0 || r.cc.manquantes.some(function (id) { return !corriges[id]; });
-      r.corriges = Object.keys(corriges).map(function (id) { return (A[id] || {}).abrev || id; });
+      r.incomplet = rq.length > 0 || r.cc.manquantes.some(function (id) { return !corriges["cc:" + id]; });
+      r.corriges = etiquettes;
       r.cle = k; r.cellules = e.cellules; r.blancNotes = e.blanc; r.auto = auto;
       return r;
     });
 
-    var m = $("manquants-blanc");
-    if (m) m.remove();
-    if (orphelins.length) {
-      var p = document.createElement("p");
-      p.id = "manquants-blanc"; p.className = "manquants";
-      p.textContent = "Brevet blanc : " + orphelins.length + " nom" + (orphelins.length > 1 ? "s" : "") + " sans correspondance dans les moyennes (" + orphelins.slice(0, 6).join(", ") + (orphelins.length > 6 ? "…" : "") + "). Vérifiez l'orthographe.";
-      $("slot-blanc").after(p);
-    }
+    // Un élève apparu depuis le dernier masquage : on retire tous les numéros
+    if (masquer && resultats.some(function (r) { return !numeros[r.cle]; })) melanger();
     afficher();
   }
 
   /* =================== tableau =================== */
 
-  function nomAffiche(r) { return masquer ? "Élève " + r.rang : r.nom; }
+  function nomAffiche(r) { return masquer ? "Élève " + numeros[r.cle] : r.nom; }
+
+  function afficherOrphelins() {
+    var m = $("manquants-blanc");
+    if (m) m.remove();
+    if (!orphelins.length) return;
+    var p = document.createElement("p");
+    p.id = "manquants-blanc"; p.className = "manquants";
+    var n = orphelins.length + " nom" + (orphelins.length > 1 ? "s" : "");
+    p.textContent = masquer
+      ? "Brevet blanc : " + n + " sans correspondance dans les moyennes. Affichez les noms pour les voir."
+      : "Brevet blanc : " + n + " sans correspondance dans les moyennes (" + orphelins.slice(0, 6).join(", ") + (orphelins.length > 6 ? "…" : "") + "). Vérifiez l'orthographe.";
+    $("slot-blanc").after(p);
+  }
 
   var colonnes = [
-    { id: "nom", nom: "Élève", val: function (r) { return masquer ? r.rang : r.nom; } },
+    { id: "nom", nom: "Élève", val: function (r) { return masquer ? numeros[r.cle] : r.nom; } },
     { id: "trims", nom: "Trim.", val: function (r) { return r.trims; } },
     { id: "cc", nom: "Contr. continu", val: function (r) { return r.cc.valeur; } }
   ].concat(R.epreuves.map(function (ep, k) {
@@ -405,6 +432,7 @@
   ]);
 
   function afficher() {
+    afficherOrphelins();
     var res = resultats.slice().sort(function (a, b) {
       var col = colonnes.filter(function (c) { return c.id === tri.col; })[0];
       var x = col.val(a), y = col.val(b);
@@ -422,7 +450,7 @@
     h += "</tr></thead><tbody>";
     res.forEach(function (r) {
       h += "<tr class='" + (r.incomplet ? "incomplet" : "") + (r.corriges.length ? " corrige" : "") + "'>";
-      h += "<th scope='row'><button type='button' class='lien-eleve' data-cle='" + echap(r.cle) + "' title='Vérifier et corriger les notes'>" + echap(nomAffiche(r)) + "</button></th><td class='tr'>" + r.trims + "</td><td>" + f(r.cc.valeur) + "</td>";
+      h += "<th scope='row'><button type='button' class='lien-eleve' data-cle='" + jeton(r.cle) + "' title='Vérifier et corriger les notes'>" + echap(nomAffiche(r)) + "</button></th><td class='tr'>" + r.trims + "</td><td>" + f(r.cc.valeur) + "</td>";
       r.epreuves.forEach(function (e) { h += "<td" + (e.source === "estimee" ? " class='est'" : "") + ">" + f(e.note, 1) + "</td>"; });
       h += "<td>" + f(r.moyEpreuves) + "</td><td class='fin'>" + f(r.finale) + "</td>";
       h += "<td>" + (r.palier ? "<span class='m' data-p='" + r.palier.id + "'>" + r.palier.court + "</span>" : "—") + "</td>";
@@ -430,7 +458,10 @@
     });
     tab.innerHTML = h + "</tbody>";
     tab.querySelectorAll(".lien-eleve").forEach(function (b) {
-      b.addEventListener("click", function () { ouvrirEleve(b.dataset.cle); });
+      b.addEventListener("click", function () {
+        var r = resultats.filter(function (x) { return jetons[x.cle] === b.dataset.cle; })[0];
+        if (r) ouvrirEleve(r.cle);
+      });
     });
     tab.querySelectorAll("thead th").forEach(function (th) {
       var go = function () {
@@ -465,7 +496,19 @@
 
   /* =================== vérifier / corriger un élève =================== */
   var TXT_CELL = { nr: "N.R.", abs: "Abs", illisible: "?", disp: "Disp", vide: "" };
-  function afficherValeur(v) { return v === "D" ? "Disp" : C.estNombre(v) ? f(v) : ""; }
+  function afficherValeur(v) {
+    return v === "D" ? "Disp" : v === "NR" ? "N.R." : v === "ABS" ? "Abs" : C.estNombre(v) ? f(v) : "";
+  }
+  /* Texte saisi → valeur de correction, ou undefined si non reconnu */
+  function lireCorrection(txt, a) {
+    var t = txt.trim(), id = a.split(":")[1];
+    if (t === "") return null;
+    if (/^n\.?\s*r\.?$|^non\s*not[ée]e?$/i.test(t)) return "NR";
+    if (/^abs(ent(e)?)?\.?$/i.test(t)) return "ABS";
+    var v = C.lireNote(t);
+    if (v === "D") return (a.indexOf("cc:") === 0 && R.disciplines.some(function (x) { return x.id === id && x.dispensable; })) ? "D" : undefined;
+    return C.estNombre(v) ? v : undefined;
+  }
 
   function ouvrirEleve(k) {
     var r = resultats.filter(function (x) { return x.cle === k; })[0];
@@ -473,14 +516,15 @@
     var dlg = $("dlg-eleve"), corr = corrections[k] || {};
     var nbS = [0, 1, 2, 3].filter(function (s) { return sources[s]; });
     var tete = nbS.map(function (s) { return "<th>" + (s < 3 ? "T" + (s + 1) : "Annuel") + "</th>"; }).join("");
+    var a2 = function (x) { return Object.prototype.hasOwnProperty.call(corr, x); };
 
     function ligne(type, id, nom, autoVal, detail, placeholder) {
-      var a = type + ":" + id, corrige = Object.prototype.hasOwnProperty.call(corr, a);
+      var a = type + ":" + id, corrige = a2(a);
       var val = corrige ? afficherValeur(corr[a]) : afficherValeur(autoVal);
       var pb = /N\.R\.|Abs|\?/.test(detail.join(" ")) || (type === "cc" && !C.estNombre(autoVal) && autoVal !== "D");
-      return "<tr class='" + (pb && !corrige ? "pb" : "") + (corrige ? " fait" : "") + "'><th scope='row'><span class='pt' style='--c:" + ((A[id] || {}).couleur || "#999") + "'></span>" + nom + "</th>" +
+      return "<tr class='" + (pb ? "pb" : "") + (corrige ? " fait" : "") + "'><th scope='row'><span class='pt' style='--c:" + ((A[id] || {}).couleur || "#999") + "'></span>" + nom + "</th>" +
         detail.map(function (x) { return "<td>" + x + "</td>"; }).join("") +
-        "<td class='saisie-c'><input type='text' inputmode='decimal' autocomplete='off' data-cle='" + a + "' data-auto='" + afficherValeur(autoVal) + "' value='" + val + "' placeholder='" + (placeholder || "vide") + "' aria-label='" + nom + "'></td></tr>";
+        "<td class='saisie-c'><input type='text' list='dlg-choix' autocomplete='off' data-cle='" + a + "' data-auto='" + afficherValeur(autoVal) + "' value='" + val + "' placeholder='" + (placeholder || "vide") + "' aria-label='" + nom + "'></td></tr>";
     }
     function detailCellules(a) {
       var liste = r.cellules[a] || [];
@@ -492,50 +536,67 @@
     }
 
     var h = "<form method='dialog' class='dlg-form'><header><h3>" + echap(nomAffiche(r)) + "</h3><button type='button' class='dlg-x' aria-label='Fermer'>×</button></header>";
-    h += "<p class='aide'>Les valeurs lues dans les fichiers sont à gauche. Corrigez la colonne <b>Retenue</b> : une note, <b>Disp</b> (EPS ou LV2) ou vide pour ne pas compter la matière.</p>";
+    h += "<div class='dlg-direct' id='dlg-direct' aria-live='polite'></div>";
+    h += "<p class='aide'>Modifiez la colonne <b>Retenue</b> : le calcul se refait aussitôt. Valeurs possibles : une note sur 20, <b>N.R.</b> (non noté), <b>Abs</b> (absent), <b>Disp</b> (EPS ou LV2) ou vide. " +
+      "Une moyenne N.R., Abs ou vide ne compte pas ; une épreuve <b>Abs compte 0</b>, une épreuve N.R. ou vide est estimée.</p>";
+    h += "<datalist id='dlg-choix'><option value='N.R.'><option value='Abs'><option value='Disp'></datalist>";
     h += "<table class='dlg-tab'><thead><tr><th>Moyennes</th>" + tete + "<th>Retenue</th></tr></thead><tbody>";
     R.disciplines.forEach(function (d) { h += ligne("cc", d.id, d.nom, r.auto.moyennes[d.id], detailCellules("cc:" + d.id)); });
     R.facultatifs.forEach(function (fa) {
-      if (!r.cellules["fac:" + fa.id] && !Object.prototype.hasOwnProperty.call(corr, "fac:" + fa.id)) return;
+      if (!r.cellules["fac:" + fa.id] && !a2("fac:" + fa.id)) return;
       h += ligne("fac", fa.id, fa.nom + " (option)", r.auto.facultatifs[fa.id], detailCellules("fac:" + fa.id));
     });
     h += "</tbody></table>";
     h += "<table class='dlg-tab'><thead><tr><th>Épreuves</th><th>Brevet blanc</th><th>Retenue</th></tr></thead><tbody>";
     R.epreuves.forEach(function (ep, i) {
-      var b = r.blancNotes[ep.id];
-      var est = r.epreuves[i].estimation;
+      var b = r.blancNotes[ep.id], est = r.epreuves[i].estimation;
       h += ligne("ep", ep.id, ep.nom, r.auto.epreuves[ep.id], [C.estNombre(b) ? f(b) : "—"], est !== null && est !== undefined ? "estimée " + f(est, 1) : "vide");
     });
     h += "</tbody></table><p class='erreur' id='dlg-err' hidden></p>";
-    h += "<footer><button type='button' class='btn btn-sec' id='dlg-annuler'" + (Object.keys(corr).length ? "" : " hidden") + ">Revenir aux valeurs des fichiers</button>" +
-      "<span class='esp'></span><button type='button' class='btn btn-sec dlg-x2'>Fermer</button><button type='submit' class='btn' id='dlg-ok'>Enregistrer</button></footer></form>";
+    h += "<footer><button type='button' class='btn btn-sec' id='dlg-annuler'>Revenir aux valeurs des fichiers</button>" +
+      "<span class='esp'></span><button type='submit' class='btn' id='dlg-ok'>Terminé</button></footer></form>";
     dlg.innerHTML = h;
 
-    var fermer = function () { dlg.close(); };
-    dlg.querySelector(".dlg-x").addEventListener("click", fermer);
-    dlg.querySelector(".dlg-x2").addEventListener("click", fermer);
-    $("dlg-annuler").addEventListener("click", function () {
-      delete corrections[k]; dlg.close(); calculer();
-    });
-    dlg.querySelector("form").addEventListener("submit", function (ev) {
-      ev.preventDefault();
+    function direct() {
+      var x = resultats.filter(function (y) { return y.cle === k; })[0];
+      $("dlg-direct").innerHTML = x && x.finale !== null
+        ? "<span>Contr. continu <b>" + f(x.cc.valeur) + "</b></span><span>Épreuves <b>" + f(x.moyEpreuves) + "</b></span><span>Finale <b>" + f(x.finale) + "</b></span><span class='m' data-p='" + x.palier.id + "'>" + x.palier.court + "</span>"
+        : "<span>Pas assez de notes pour calculer.</span>";
+      $("dlg-annuler").hidden = !corrections[k];
+    }
+    function appliquer() {
       var nouv = {}, err = [];
       dlg.querySelectorAll("input[data-cle]").forEach(function (inp) {
         var a = inp.dataset.cle, txt = inp.value.trim();
         inp.removeAttribute("aria-invalid");
-        if (txt.replace(".", ",") === inp.dataset.auto) return; // inchangé
-        var v = C.lireNote(txt);
-        var id = a.split(":")[1];
-        var dispOk = a.indexOf("cc:") === 0 && R.disciplines.some(function (x) { return x.id === id && x.dispensable; });
-        if ((typeof v === "number" && isNaN(v)) || (v === "D" && !dispOk)) { err.push(inp.getAttribute("aria-label")); inp.setAttribute("aria-invalid", "true"); return; }
-        nouv[a] = v;
+        var v = lireCorrection(txt, a), auto = lireCorrection(inp.dataset.auto, a);
+        if (v === undefined) { err.push(inp.getAttribute("aria-label")); inp.setAttribute("aria-invalid", "true"); return; }
+        var change = !(v === auto || (typeof v === "number" && typeof auto === "number" && Math.abs(v - auto) < 0.005));
+        if (change) nouv[a] = v;
+        inp.closest("tr").classList.toggle("fait", change);
       });
       var e = $("dlg-err");
-      if (err.length) { e.hidden = false; e.textContent = "Valeur non reconnue : " + err.join(", ") + ". Une note entre 0 et 20, « Disp » (EPS ou LV2 seulement) ou vide."; return; }
+      e.hidden = !err.length;
+      e.textContent = err.length ? "Non pris en compte : " + err.join(", ") + ". Tapez une note sur 20, N.R., Abs, Disp (EPS ou LV2) ou laissez vide." : "";
       if (Object.keys(nouv).length) corrections[k] = nouv; else delete corrections[k];
-      dlg.close();
+      corr = corrections[k] || {};
       calculer();
+      direct();
+    }
+    var minuteur = null;
+    dlg.querySelectorAll("input[data-cle]").forEach(function (inp) {
+      inp.addEventListener("input", function () { clearTimeout(minuteur); minuteur = setTimeout(appliquer, 250); });
+      inp.addEventListener("change", function () { clearTimeout(minuteur); appliquer(); });
     });
+    dlg.querySelector(".dlg-x").addEventListener("click", function () { clearTimeout(minuteur); appliquer(); dlg.close(); });
+    $("dlg-annuler").addEventListener("click", function () {
+      dlg.querySelectorAll("input[data-cle]").forEach(function (inp) { inp.value = inp.dataset.auto; });
+      appliquer();
+    });
+    dlg.querySelector("form").addEventListener("submit", function (ev) {
+      ev.preventDefault(); clearTimeout(minuteur); appliquer(); dlg.close();
+    });
+    direct();
     dlg.showModal();
     var premier = dlg.querySelector("tr.pb input") || dlg.querySelector("input");
     if (premier) premier.focus();
@@ -574,7 +635,7 @@
 
   $("btn-reset-classe").addEventListener("click", function () {
     if (!confirm("Tout effacer ? Les fichiers importés et les résultats seront retirés de la page.")) return;
-    sources = [null, null, null, null]; blanc = null; sciencesChoix = []; resultats = []; corrections = {};
+    sources = [null, null, null, null]; blanc = null; sciencesChoix = []; resultats = []; corrections = {}; orphelins = []; numeros = {};
     $("colle").value = "";
     $("classe-sciences").innerHTML = "";
     if (masquer) $("btn-noms").click();
@@ -586,6 +647,7 @@
   $("btn-imprimer-classe").addEventListener("click", function () { window.print(); });
   $("btn-noms").addEventListener("click", function () {
     masquer = !masquer;
+    if (masquer) melanger();
     this.setAttribute("aria-pressed", masquer ? "true" : "false");
     this.textContent = masquer ? "Afficher les noms" : "Masquer les noms";
     afficher();

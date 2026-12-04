@@ -449,6 +449,10 @@ body[data-vue="classe"] .puce:has(input:checked) .coche::after{border-color:#fff
 .dlg-tab input[aria-invalid="true"]{border-color:#B4233C; background:#FDE5EA}
 .dlg footer{display:flex; gap:8px; align-items:center; flex-wrap:wrap; border-top:1px solid #E5E8F0; padding:12px 0 16px; position:sticky; bottom:0; background:#fff}
 .dlg footer .esp{flex:1}
+.dlg-direct{display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin:10px 0 4px; padding:10px 12px; border-radius:12px; background:#F3F4F8; font-size:14px; position:sticky; top:0; z-index:1}
+.dlg-direct b{font-family:var(--f-display); font-size:17px; margin-left:4px}
+.dlg-direct .m{font-size:12.5px; font-weight:700; border-radius:20px; padding:2px 9px}
+.dlg-tab tr.pb.fait{background:none}
 
 /* ---------- pied ---------- */
 .pied{max-width:1240px; margin:0 auto; padding:22px 20px 30px; font-size:14px; color:var(--muted); border-top:1px solid var(--line)}

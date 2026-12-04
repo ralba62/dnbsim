@@ -1,5 +1,6 @@
 /* =====================================================================
-   Règles du Diplôme national du brevet — session 2026 et suivantes
+   Règles du Diplôme national du brevet — session 2027
+   (mêmes règles qu'en 2026, vérifié le 4 décembre 2026)
    ---------------------------------------------------------------------
    Toutes les règles de calcul sont ici. Si le règlement change,
    on modifie ce fichier et rien d'autre.
@@ -9,9 +10,11 @@
      https://www.education.gouv.fr/bo/2025/Hebdo33/MENE2515977N
    - Éduscol, « Modalités d'attribution du DNB »
      https://eduscol.education.gouv.fr/5604/modalites-d-attribution-du-diplome-national-du-brevet
+   - Ministère, « Le diplôme national du brevet » (mis à jour le 8 octobre 2026)
+     https://www.education.gouv.fr/le-diplome-national-du-brevet-10613
    ===================================================================== */
 var REGLES_DNB = {
-  session: "2026",
+  session: "2027",
 
   /* Poids des deux parties dans la note finale (sur 20) */
   poidsControleContinu: 0.4,
