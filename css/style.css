@@ -345,6 +345,14 @@ html body[data-vue="classe"] .btn-sec{background:#fff; color:var(--accent); bord
 .avert::before{content:"i"; position:absolute; left:11px; top:10px; width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font:700 12px/1 var(--f-display); color:var(--bg); background:var(--gold)}
 .avert strong{color:var(--ink)}
 .lien-tuto{margin:10px 0 0; font-weight:700}
+.verrou{padding:40px 0 60px}
+.verrou-carte{max-width:460px; margin:0 auto}
+.verrou-carte h1{font-size:28px; margin:0 0 6px}
+.verrou-carte label{display:block; font-weight:700; margin:14px 0 6px}
+.verrou-ligne{display:flex; gap:8px}
+.verrou-ligne input{flex:1; min-width:0; border:1.5px solid var(--line-2); border-radius:12px; padding:9px 12px; font:inherit; background:var(--champ); color:var(--ink)}
+.verrou .erreur{margin-top:10px}
+.verrou .aide{font-size:14px; margin-top:14px}
 .lien-tuto a{color:var(--accent)}
 .hero-avert{margin:8px 0 0; font-size:14px; color:var(--gold); font-weight:700}
 .pied-avert{font-size:14px}

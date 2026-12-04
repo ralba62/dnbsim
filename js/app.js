@@ -602,11 +602,37 @@
     var v = location.hash === "#classe" ? "classe" : "eleve";
     document.body.setAttribute("data-vue", v);
     document.querySelectorAll(".vue").forEach(function (s) { s.hidden = s.id !== v; });
+    var bloque = v === "classe" && !accesProf();
+    $("verrou").hidden = !bloque;
+    if (bloque) { $("classe").hidden = true; setTimeout(function () { $("mdp-prof").focus(); }, 50); }
     document.querySelectorAll(".tabs a").forEach(function (a) {
       if (a.dataset.tab === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     majCouleurBarre();
   }
+  /* ---------- mot de passe dissuasif du mode classe (voir js/acces-prof.js) ---------- */
+  function accesProf() {
+    if (typeof ACCES_PROF === "undefined" || !ACCES_PROF.empreinte) return true;
+    try { return localStorage.getItem(ACCES_PROF.cleMemoire) === ACCES_PROF.empreinte; } catch (e) { return false; }
+  }
+  function empreinte(txt) {
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt)).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    });
+  }
+  $("form-verrou").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var champ = $("mdp-prof");
+    empreinte("dnbsim:" + champ.value).then(function (h) {
+      if (h === ACCES_PROF.empreinte) {
+        try { localStorage.setItem(ACCES_PROF.cleMemoire, h); } catch (e) {}
+        champ.value = ""; $("verrou-err").hidden = true;
+        montrerVue(); window.scrollTo(0, 0);
+      } else {
+        $("verrou-err").hidden = false; champ.select();
+      }
+    });
+  });
   window.addEventListener("hashchange", function () {
     if (location.hash === "#classe" || location.hash === "#eleve" || location.hash === "") { montrerVue(); window.scrollTo(0, 0); }
   });

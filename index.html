@@ -11,7 +11,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/space-grotesk-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=18">
+<link rel="stylesheet" href="css/style.css?v=19">
 <script>
   /* Thème choisi par l'élève (sinon celui de l'appareil), appliqué avant l'affichage */
   (function () {
@@ -240,6 +240,20 @@
 </section>
 
 <!-- =========================== MODE CLASSE =========================== -->
+<section id="verrou" class="verrou" aria-labelledby="t-verrou" hidden>
+  <form class="carte verrou-carte" id="form-verrou">
+    <h1 id="t-verrou">Espace professeurs</h1>
+    <p class="lead">Le mode classe est réservé aux professeurs. Entrez le mot de passe communiqué par l'équipe.</p>
+    <label for="mdp-prof">Mot de passe</label>
+    <div class="verrou-ligne">
+      <input type="password" id="mdp-prof" autocomplete="current-password" required>
+      <button type="submit" class="btn">Entrer</button>
+    </div>
+    <p class="erreur" id="verrou-err" hidden>Mot de passe incorrect.</p>
+    <p class="aide">Il ne sera plus demandé sur cet ordinateur. <a href="tuto-profs.html">Mode d'emploi</a> · <a href="#eleve">Retour à l'espace élève</a></p>
+  </form>
+</section>
+
 <section id="classe" class="vue" aria-labelledby="t-classe" hidden>
   <dialog id="dlg-eleve" class="dlg" aria-label="Vérifier les notes de l'élève"></dialog>
   <div class="classe-tete">
@@ -309,10 +323,11 @@
   </details>
 </footer>
 
-<script src="js/regles-dnb.js?v=18"></script>
-<script src="js/apparence.js?v=18"></script>
-<script src="js/calcul.js?v=18"></script>
-<script src="js/app.js?v=18"></script>
-<script src="js/classe.js?v=18"></script>
+<script src="js/regles-dnb.js?v=19"></script>
+<script src="js/apparence.js?v=19"></script>
+<script src="js/acces-prof.js?v=19"></script>
+<script src="js/calcul.js?v=19"></script>
+<script src="js/app.js?v=19"></script>
+<script src="js/classe.js?v=19"></script>
 </body>
 </html>
