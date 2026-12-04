@@ -96,7 +96,7 @@
     else if (/ emc |moral|civique/.test(t)) m = "emc";
     else if (/ eps |ed physique|education physique|sport/.test(t)) m = "eps";
     else if (/ svt |vie (et|de la)? ?(la )?terre|sciences de la vie/.test(t)) m = "svt";
-    else if (/physique|chimie| pc | ph ch /.test(t)) m = "pc";
+    else if (/physique|chimie|phy|chim| pc | ph ch | sc ph /.test(t)) m = "pc"; // PH-CH, SCPHY, SC-PH…
     else if (/franc/.test(t)) m = "francais";
     else if (/math/.test(t)) m = "maths";
     else if (/ lv1 | [a-z]{2,4}1 /.test(t)) m = "lv1";
@@ -116,12 +116,19 @@
 
   function affecter(tab, modeEpreuves) {
     var aff = tab.entetes.map(function (h) { return deviner(h, modeEpreuves); });
-    // Colonne en double (ex. EPS ×3 chez Pronote) : on garde la plus remplie
-    var rempl = aff.map(function (_, i) { return tab.lignes.filter(function (l) { return (l[i] || "") !== ""; }).length; });
-    aff.forEach(function (a, i) {
-      if (!a || a === "nom") return;
-      aff.forEach(function (b, j) {
-        if (j !== i && b === a && (rempl[j] > rempl[i] || (rempl[j] === rempl[i] && j < i))) aff[i] = "";
+    // Plusieurs colonnes pour la même matière :
+    // - complémentaires (ex. ESP2 et ALL2 : chaque élève n'en a qu'une) → on les garde toutes, elles se complètent ;
+    // - qui se recoupent (ex. EPS ×3 chez Pronote) → on garde la plus remplie.
+    var plein = function (l, i) { return (l[i] || "").trim() !== ""; };
+    var rempl = aff.map(function (_, i) { return tab.lignes.filter(function (l) { return plein(l, i); }).length; });
+    var groupes = {};
+    aff.forEach(function (a, i) { if (a && a !== "nom") (groupes[a] = groupes[a] || []).push(i); });
+    Object.keys(groupes).forEach(function (a) {
+      var cols = groupes[a].slice().sort(function (i, j) { return rempl[j] - rempl[i] || i - j; });
+      var gardees = [];
+      cols.forEach(function (i) {
+        var recoupe = gardees.some(function (j) { return tab.lignes.some(function (l) { return plein(l, i) && plein(l, j); }); });
+        if (recoupe || (!rempl[i] && gardees.length)) aff[i] = ""; else gardees.push(i);
       });
     });
     return aff;
@@ -529,7 +536,8 @@
     function detailCellules(a) {
       var liste = r.cellules[a] || [];
       return nbS.map(function (s) {
-        var c = liste.filter(function (x) { return x.s === s; })[0];
+        var dans = liste.filter(function (x) { return x.s === s; });
+        var c = dans.filter(function (x) { return x.c.t !== "vide"; })[0] || dans[0];
         if (!c) return "—";
         return c.c.t === "num" ? f(c.c.v) : "<b>" + (TXT_CELL[c.c.t] || "") + "</b>";
       });
