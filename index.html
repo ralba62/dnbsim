@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNBsim · Simulateur du brevet</title>
+<meta name="description" content="Estime ta note au Diplôme national du brevet (session 2026) à partir de tes moyennes de 3e et de tes notes d'épreuves. Gratuit, sans compte, tes notes restent sur ton appareil.">
+<meta property="og:title" content="DNBsim · Simulateur du brevet">
+<meta property="og:description" content="Estime ta note au brevet à partir de tes moyennes de 3e. Règles officielles de la session 2026.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Chakra+Petch:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header class="top">
+  <div class="top-in">
+    <img src="favicon.svg" alt="" width="46" height="46">
+    <div class="tt">
+      <b>DNBsim</b>
+      <span>Simulateur du Diplôme national du brevet · session <span data-session>2026</span></span>
+    </div>
+    <nav class="tabs" aria-label="Espaces">
+      <a href="#eleve" data-tab="eleve" aria-current="page">Mon estimation</a>
+      <a href="#classe" data-tab="classe">Mode classe <small>(profs)</small></a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenu">
+
+<!-- =========================== ESPACE ÉLÈVE =========================== -->
+<section id="eleve" class="vue" aria-labelledby="t-eleve">
+  <h1 id="t-eleve" class="sr-only">Mon estimation du brevet</h1>
+
+  <p class="avert" role="note"><strong>Simulation pédagogique.</strong> Le résultat est une estimation : il ne remplace pas la décision du jury, et les moyennes peuvent être harmonisées par l'académie.</p>
+
+  <div class="grille">
+    <div class="col-saisie">
+
+      <!-- 1. Profil -->
+      <section class="carte" aria-labelledby="t-profil">
+        <h2 id="t-profil"><span class="num">1</span> Mon profil</h2>
+        <div class="profil">
+          <fieldset>
+            <legend>Enseignements facultatifs suivis</legend>
+            <div id="liste-facultatifs"></div>
+            <p class="aide">Ils rapportent un bonus : les points au-dessus de 10 de ta meilleure moyenne facultative.</p>
+          </fieldset>
+          <fieldset>
+            <legend>Dispenses officielles</legend>
+            <div id="liste-dispenses"></div>
+            <p class="aide">Seules l'EPS et la LV2 peuvent être dispensées. La matière est alors retirée du calcul.</p>
+          </fieldset>
+          <div class="champ-select">
+            <label for="section">Section sportive</label>
+            <select id="section"><option value="non">Aucune</option></select>
+            <p class="aide" id="aide-section" hidden>Le contrôle continu ne prend que les <strong>matières obligatoires</strong> de 3e : la section sportive n'entre donc pas dans le calcul du brevet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Moyennes annuelles -->
+      <section class="carte" aria-labelledby="t-cc">
+        <h2 id="t-cc"><span class="num">2</span> Mes moyennes annuelles de 3e <span class="poids">contrôle continu · 40 %</span></h2>
+        <p class="intro-carte">Recopie la <strong>moyenne annuelle</strong> de chaque matière (bulletin ou Pronote). Toutes les matières ont le même poids. Tu peux écrire <kbd>12,5</kbd> ou <kbd>12.5</kbd>.</p>
+        <div class="notes" id="liste-moyennes"></div>
+        <div class="notes" id="liste-moy-facultatifs"></div>
+        <p class="etat-saisie" id="etat-cc" aria-live="polite"></p>
+      </section>
+
+      <!-- 3. Épreuves -->
+      <section class="carte" aria-labelledby="t-ep">
+        <h2 id="t-ep"><span class="num">3</span> Mes épreuves du brevet <span class="poids">épreuves terminales · 60 %</span></h2>
+        <p class="intro-carte">Tu n'as pas encore passé le brevet ? <strong>Laisse vide</strong> : la note est alors estimée à partir de tes moyennes (affichée en gris). Dès que tu as une note (brevet blanc, épreuve passée), écris-la.</p>
+        <div class="notes epreuves" id="liste-epreuves"></div>
+        <fieldset class="sciences">
+          <legend>Épreuve de sciences : quelles disciplines cette année ?</legend>
+          <p class="aide">L'épreuve porte sur 2 disciplines sur 3, annoncées deux mois avant l'examen. Si tu ne sais pas encore, ne coche rien : l'estimation utilise les trois.</p>
+          <div id="liste-sciences" class="ligne-cases"></div>
+        </fieldset>
+      </section>
+
+    </div>
+
+    <!-- Résultat -->
+    <aside class="col-resultat" aria-labelledby="t-res">
+      <div class="carte resultat" id="resultat">
+        <h2 id="t-res">Mon estimation</h2>
+
+        <div id="res-vide" class="res-vide">
+          <p>Commence par écrire tes moyennes annuelles : ton estimation apparaîtra ici.</p>
+        </div>
+
+        <div id="res-plein" hidden>
+          <div class="score" aria-live="polite">
+            <span class="score-val" id="score">—</span><span class="score-sur">/20</span>
+          </div>
+          <p class="mention" id="mention">—</p>
+          <p class="fiabilite" id="fiabilite"></p>
+
+          <div class="echelle" aria-hidden="true">
+            <div class="echelle-barre"><div class="echelle-rempli" id="echelle-rempli"></div></div>
+            <div class="echelle-marques" id="echelle-marques"></div>
+          </div>
+          <p class="prochain" id="prochain"></p>
+
+          <dl class="parts">
+            <div><dt>Contrôle continu <small>40 %</small></dt><dd id="v-cc">—</dd></div>
+            <div><dt>Épreuves <small>60 %</small></dt><dd id="v-ep">—</dd></div>
+          </dl>
+
+          <details class="detail">
+            <summary>Comment est calculée ma note ?</summary>
+            <div id="detail-calcul"></div>
+          </details>
+
+          <div class="etsi">
+            <h3><label for="cible">Et si ? Pour obtenir…</label></h3>
+            <select id="cible"></select>
+            <div id="etsi-res" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn" id="btn-imprimer">Imprimer / PDF</button>
+          <button type="button" class="btn btn-sec" id="btn-reset">Nouvelle simulation</button>
+        </div>
+        <p class="sauve" id="sauve">Tes notes restent sur cet appareil.</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Barre fixe sur téléphone -->
+  <a href="#resultat" class="barre-mobile" id="barre-mobile" hidden>
+    <span>Mon estimation</span>
+    <b id="barre-score">—</b>
+    <span id="barre-mention"></span>
+  </a>
+</section>
+
+<!-- =========================== MODE CLASSE =========================== -->
+<section id="classe" class="vue" aria-labelledby="t-classe" hidden>
+  <h1 id="t-classe">Mode classe</h1>
+  <p class="lead">Estimez le résultat de toute une classe à partir d'un export de moyennes annuelles (Pronote, tableur). <strong>Le fichier est lu uniquement sur votre ordinateur</strong> : rien n'est envoyé sur Internet, rien n'est conservé après fermeture de la page.</p>
+
+  <section class="carte" aria-labelledby="t-import">
+    <h2 id="t-import"><span class="num">1</span> Importer les moyennes</h2>
+    <p>Un fichier <strong>CSV</strong> : une ligne par élève, une colonne par matière, la première ligne contient les noms des colonnes. Séparateur <kbd>;</kbd> ou <kbd>,</kbd> ou tabulation, virgule décimale acceptée. Écrivez <kbd>Disp</kbd> pour une dispense d'EPS ou de LV2. Des colonnes de notes d'épreuves (brevet blanc) peuvent être ajoutées.</p>
+    <div class="import">
+      <label class="btn" for="fichier">Choisir un fichier CSV</label>
+      <input type="file" id="fichier" accept=".csv,.txt,text/csv" class="sr-only">
+      <a class="btn btn-sec" href="exemple-classe.csv" download>Télécharger un fichier exemple</a>
+    </div>
+    <details>
+      <summary>Ou coller le tableau (copié depuis un tableur)</summary>
+      <label for="colle" class="sr-only">Tableau collé</label>
+      <textarea id="colle" rows="6" placeholder="Nom;Français;Mathématiques;…"></textarea>
+      <button type="button" class="btn" id="btn-colle">Lire le tableau</button>
+    </details>
+    <p class="erreur" id="erreur-import" role="alert" hidden></p>
+  </section>
+
+  <section class="carte" id="bloc-colonnes" aria-labelledby="t-col" hidden>
+    <h2 id="t-col"><span class="num">2</span> Vérifier les colonnes</h2>
+    <p>Les colonnes ont été reconnues automatiquement. Corrigez si besoin ; « Ignorer » retire la colonne du calcul.</p>
+    <div class="colonnes" id="colonnes"></div>
+    <fieldset class="sciences">
+      <legend>Disciplines de l'épreuve de sciences cette année</legend>
+      <div id="classe-sciences" class="ligne-cases"></div>
+    </fieldset>
+  </section>
+
+  <section class="carte" id="bloc-tableau" aria-labelledby="t-tab" hidden>
+    <h2 id="t-tab"><span class="num">3</span> Résultats estimés</h2>
+    <div class="synthese" id="synthese"></div>
+    <div class="actions">
+      <button type="button" class="btn" id="btn-export">Exporter en CSV</button>
+      <button type="button" class="btn btn-sec" id="btn-imprimer-classe">Imprimer</button>
+    </div>
+    <div class="table-scroll">
+      <table class="tableau" id="tableau"></table>
+    </div>
+    <p class="aide">Les épreuves non renseignées sont estimées à partir des moyennes (en italique). Cliquez sur un en-tête pour trier.</p>
+  </section>
+</section>
+
+</main>
+
+<footer class="pied">
+  <p><strong>Collège Jean Jaurès — Aire-sur-la-Lys</strong> · Créé par R. Alba, professeur de technologie</p>
+  <p>Règles officielles : <a href="https://eduscol.education.gouv.fr/5604/modalites-d-attribution-du-diplome-national-du-brevet" target="_blank" rel="noopener">Éduscol</a> · <a href="https://www.education.gouv.fr/bo/2025/Hebdo33/MENE2515977N" target="_blank" rel="noopener">note de service du 2 septembre 2025</a></p>
+  <details class="legal">
+    <summary>Données personnelles et mentions légales</summary>
+    <p><strong>Données personnelles.</strong> DNBsim ne collecte aucune donnée : pas de compte, pas de statistiques, pas de cookie. Les notes saisies dans « Mon estimation » sont enregistrées uniquement dans le navigateur de cet appareil (stockage local) ; le bouton « Nouvelle simulation » les efface. En mode classe, le fichier est lu dans le navigateur et n'est ni envoyé ni conservé.</p>
+    <p><strong>Éditeur.</strong> R. Alba, professeur au collège Jean Jaurès d'Aire-sur-la-Lys. Outil pédagogique gratuit, sans valeur officielle. <strong>Hébergement :</strong> GitHub Pages (GitHub Inc.). Les polices de caractères sont chargées depuis Google Fonts.</p>
+  </details>
+</footer>
+
+<script src="js/regles-dnb.js"></script>
+<script src="js/calcul.js"></script>
+<script src="js/app.js"></script>
+<script src="js/classe.js"></script>
+</body>
+</html>
