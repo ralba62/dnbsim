@@ -97,8 +97,8 @@
     else if (/ eps |ed physique|education physique|sport/.test(t)) m = "eps";
     else if (/ svt |vie (et|de la)? ?(la )?terre|sciences de la vie/.test(t)) m = "svt";
     else if (/physique|chimie|phy|chim| pc | ph ch | sc ph /.test(t)) m = "pc"; // PH-CH, SCPHY, SC-PH…
-    else if (/franc/.test(t)) m = "francais";
-    else if (/math/.test(t)) m = "maths";
+    else if (/franc| fr ulis /.test(t)) m = "francais"; // FRANC, FR ULIS
+    else if (/math| ma ulis /.test(t)) m = "maths";    // MATHS, MA ULIS
     else if (/ lv1 | [a-z]{2,4}1 /.test(t)) m = "lv1";
     else if (/ lv2 | [a-z]{2,4}2 /.test(t)) m = "lv2";
     else if (/anglais| agl /.test(t)) m = "lv1";
@@ -120,6 +120,7 @@
     // - complémentaires (ex. ESP2 et ALL2 : chaque élève n'en a qu'une) → on les garde toutes, elles se complètent ;
     // - qui se recoupent (ex. EPS ×3 chez Pronote) → on garde la plus remplie.
     var plein = function (l, i) { return (l[i] || "").trim() !== ""; };
+    var note = function (l, i) { return lireCellule(l[i]).t === "num"; };
     var rempl = aff.map(function (_, i) { return tab.lignes.filter(function (l) { return plein(l, i); }).length; });
     var groupes = {};
     aff.forEach(function (a, i) { if (a && a !== "nom") (groupes[a] = groupes[a] || []).push(i); });
@@ -127,7 +128,7 @@
       var cols = groupes[a].slice().sort(function (i, j) { return rempl[j] - rempl[i] || i - j; });
       var gardees = [];
       cols.forEach(function (i) {
-        var recoupe = gardees.some(function (j) { return tab.lignes.some(function (l) { return plein(l, i) && plein(l, j); }); });
+        var recoupe = gardees.some(function (j) { return tab.lignes.some(function (l) { return note(l, i) && note(l, j); }); });
         if (recoupe || (!rempl[i] && gardees.length)) aff[i] = ""; else gardees.push(i);
       });
     });
@@ -290,7 +291,7 @@
   function lireCellule(brut) {
     var s = (brut || "").trim();
     if (s === "") return { t: "vide" };
-    if (/^n\.?\s?r\.?/i.test(s)) return { t: "nr" };
+    if (/^n\.?\s?r\.?|^n\.?\s?not|^non\s?not/i.test(s)) return { t: "nr" }; // N.R., N.Not (non noté)
     if (/^abs/i.test(s)) return { t: "abs" };
     var v = C.lireNote(s);
     if (v === "D") return { t: "disp" };
@@ -351,7 +352,8 @@
         var nums = liste.filter(function (x) { return x.c.t === "num"; }).map(function (x) { return x.c.v; });
         var disp = liste.some(function (x) { return x.c.t === "disp"; });
         liste.forEach(function (x) {
-          if (signal[x.c.t]) (signal[x.c.t][a] = signal[x.c.t][a] || []).push(x.s < 3 ? "T" + (x.s + 1) : "");
+          var noteAilleurs = liste.some(function (y) { return y.s === x.s && y.c.t === "num"; });
+          if (signal[x.c.t] && !noteAilleurs) (signal[x.c.t][a] = signal[x.c.t][a] || []).push(x.s < 3 ? "T" + (x.s + 1) : "");
         });
         var cible = type === "cc" ? d.moyennes : type === "fac" ? d.facultatifs : d.epreuves;
         if (nums.length) cible[id] = nums.reduce(function (x, y) { return x + y; }, 0) / nums.length;
@@ -393,7 +395,11 @@
       var trims = e.sources.filter(function (s) { return s < 3; }).length;
       r.trims = nbTrim ? trims + "/" + nbTrim : "—";
       if (nbTrim && trims < nbTrim) rq.unshift("absent de " + (nbTrim - trims) + " fichier" + (nbTrim - trims > 1 ? "s" : ""));
-      var manq = r.cc.manquantes.filter(function (id) { return !corriges["cc:" + id] && (!e.cellules["cc:" + id] || !e.cellules["cc:" + id].length); });
+      // Matières sans aucune note (colonne absente ou cases vides), hors celles déjà signalées N.R./Abs
+      var manq = r.cc.manquantes.filter(function (id) {
+        var a = "cc:" + id;
+        return !corriges[a] && !signal.nr[a] && !signal.abs[a] && !signal.illisible[a];
+      });
       if (manq.length && manq.length < R.disciplines.length) rq.push("sans moyenne : " + manq.map(function (id) { return (A[id] || {}).abrev || id; }).join(", "));
       r.remarques = rq;
       r.incomplet = rq.length > 0 || r.cc.manquantes.some(function (id) { return !corriges["cc:" + id]; });
