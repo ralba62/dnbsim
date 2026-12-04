@@ -344,6 +344,8 @@ html body[data-vue="classe"] .btn-sec{background:#fff; color:var(--accent); bord
 .avert{margin:14px 0 0; padding:10px 12px 10px 38px; position:relative; border-radius:12px; font-size:13.5px; line-height:1.45; color:var(--muted); background:color-mix(in srgb,var(--gold) 10%,transparent); border:1px solid color-mix(in srgb,var(--gold) 40%,transparent)}
 .avert::before{content:"i"; position:absolute; left:11px; top:10px; width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font:700 12px/1 var(--f-display); color:var(--bg); background:var(--gold)}
 .avert strong{color:var(--ink)}
+.lien-tuto{margin:10px 0 0; font-weight:700}
+.lien-tuto a{color:var(--accent)}
 .hero-avert{margin:8px 0 0; font-size:14px; color:var(--gold); font-weight:700}
 .pied-avert{font-size:14px}
 

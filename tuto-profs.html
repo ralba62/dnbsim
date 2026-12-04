@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNBsim · Mode d'emploi du mode classe</title>
+<meta name="description" content="Mode d'emploi pour les professeurs : estimer les résultats au brevet d'une classe à partir des exports Pronote.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Space Grotesk"; src:url("fonts/space-grotesk-variable.woff2") format("woff2"); font-weight:300 700; font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible"; src:url("fonts/atkinson-400.woff2") format("woff2"); font-weight:400; font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible"; src:url("fonts/atkinson-700.woff2") format("woff2"); font-weight:700; font-display:swap}
+:root{
+  --ink:#1A1F36; --muted:#5A6385; --line:#E3E6EF; --fond:#F5F6FB; --accent:#3A2FD0; --accent-2:#ECEAFF;
+  --or:#A86400; --or-fond:#FFF6DE; --vert:#137343; --vert-fond:#DDF5E8;
+  --f-display:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0; background:var(--fond); color:var(--ink); font:16.5px/1.55 var(--f-body)}
+a{color:var(--accent)}
+.page{max-width:860px; margin:0 auto; padding:28px 20px 50px}
+.haut{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:22px}
+.logo{font-family:var(--f-display); font-weight:700; font-size:22px; text-decoration:none; color:var(--ink)}
+.logo span{color:var(--accent)}
+.btn{display:inline-flex; align-items:center; gap:6px; background:var(--accent); color:#fff; border:0; border-radius:12px; padding:9px 16px; font:700 15px var(--f-body); text-decoration:none; cursor:pointer}
+.btn.sec{background:#fff; color:var(--accent); border:1.5px solid var(--accent)}
+h1{font-family:var(--f-display); font-size:34px; line-height:1.1; letter-spacing:-.02em; margin:0 0 8px}
+.chapo{font-size:18px; color:var(--muted); margin:0 0 20px; max-width:62ch}
+.resume{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 26px; padding:0; list-style:none}
+.resume li{background:#fff; border:1px solid var(--line); border-radius:30px; padding:5px 13px; font-size:14.5px}
+.resume b{color:var(--accent)}
+.etape{display:grid; grid-template-columns:48px 1fr; gap:16px; background:#fff; border:1px solid var(--line); border-radius:18px; padding:18px 20px; margin-bottom:14px; break-inside:avoid}
+.num{width:44px; height:44px; border-radius:13px; background:var(--accent); color:#fff; display:grid; place-items:center; font:700 22px var(--f-display)}
+.etape h2{font-family:var(--f-display); font-size:20px; margin:6px 0 6px}
+.etape p{margin:0 0 8px}
+.etape ol,.etape ul{margin:4px 0 8px; padding-left:20px}
+.etape li{margin:3px 0}
+.chemin{display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; font-weight:700}
+.chemin span{background:var(--accent-2); color:var(--accent); border-radius:8px; padding:2px 9px}
+.icone-pronote{width:50px; height:45px; vertical-align:middle; border-radius:10px; margin:0 4px}
+.facultatif{font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); background:var(--fond); border-radius:6px; padding:2px 7px; margin-left:8px; vertical-align:3px}
+.astuce{background:var(--fond); border-radius:12px; padding:9px 13px; font-size:15px; color:var(--muted); margin-top:6px}
+.astuce b{color:var(--ink)}
+.valeurs{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0}
+.valeurs code{font:700 14px var(--f-body); background:var(--accent-2); color:var(--accent); border-radius:7px; padding:2px 9px}
+.alerte{color:var(--or); font-weight:700}
+.encadre{display:flex; gap:14px; align-items:flex-start; border-radius:16px; padding:14px 18px; margin:20px 0 12px}
+.encadre.confid{background:var(--vert-fond); color:#0D4D2E}
+.encadre.indic{background:var(--or-fond); color:#6B4200}
+.encadre .ico{font-size:22px; line-height:1.2}
+.encadre p{margin:0}
+.faq h2{font-family:var(--f-display); font-size:22px; margin:26px 0 8px}
+.faq details{background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 16px; margin-bottom:8px}
+.faq summary{font-weight:700; cursor:pointer}
+.faq details p{margin:8px 0 2px; color:var(--muted)}
+.pied{margin-top:28px; font-size:13.5px; color:var(--muted); text-align:center}
+@media (max-width:560px){ h1{font-size:28px} .etape{grid-template-columns:1fr; gap:6px} }
+@media print{
+  @page{size:A4; margin:11mm}
+  body{background:#fff; font-size:11.2px; line-height:1.32}
+  .page{padding:0; max-width:none}
+  .haut{margin-bottom:6px} .haut .btn,.faq,.resume{display:none}
+  h1{font-size:21px; margin-bottom:2px} .chapo{font-size:12.5px; margin-bottom:8px}
+  .etape{padding:7px 12px; margin-bottom:6px; grid-template-columns:30px 1fr; gap:10px; border-radius:12px}
+  .num{width:28px; height:28px; font-size:15px; border-radius:8px; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+  .etape h2{font-size:14px; margin:3px 0 3px}
+  .etape p{margin:0 0 4px} .etape ol,.etape ul{margin:2px 0 4px} .etape li{margin:1px 0}
+  .icone-pronote{width:30px; height:27px; border-radius:7px}
+  .astuce{padding:4px 9px; font-size:10.8px; margin-top:3px}
+  .valeurs{margin:3px 0} .valeurs code{font-size:11px; padding:1px 7px}
+  .encadre{padding:7px 12px; margin:7px 0 5px; font-size:11px; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+  .encadre .ico{font-size:15px}
+  .chemin span,.valeurs code{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+  .pied{margin-top:8px; font-size:10px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="haut">
+    <a class="logo" href="./#classe">DNB<span>sim</span></a>
+    <span>
+      <button class="btn sec" type="button" onclick="window.print()">Imprimer</button>
+      <a class="btn" href="./#classe">Ouvrir le mode classe</a>
+    </span>
+  </header>
+
+  <h1>Mode d'emploi du mode classe</h1>
+  <p class="chapo">Estimer en quelques minutes les résultats au brevet de toute une classe, à partir des moyennes exportées de Pronote.</p>
+  <ul class="resume" aria-label="En bref">
+    <li><b>1.</b> Exporter de Pronote</li>
+    <li><b>2.</b> Déposer les fichiers</li>
+    <li><b>3.</b> Vérifier les colonnes</li>
+    <li><b>4.</b> Lire et corriger</li>
+    <li><b>5.</b> Exporter ou imprimer</li>
+  </ul>
+
+  <section class="etape">
+    <div class="num">1</div>
+    <div>
+      <h2>Exporter les moyennes depuis Pronote</h2>
+      <ol>
+        <li>Dans Pronote, ouvrez le menu <span class="chemin"><span>Résultats</span> › <span>Tableau</span></span>.</li>
+        <li>Choisissez la classe et la période (Trimestre 1, 2 ou 3).</li>
+        <li>Cliquez sur l'icône <img class="icone-pronote" src="img/pronote-icone-export.png" alt="icône d'export de Pronote (deux feuilles)"> pour exporter le tableau en fichier <b>CSV</b>.</li>
+      </ol>
+      <p class="astuce">Pronote n'exporte qu'un trimestre à la fois : <b>refaites l'export pour chaque trimestre disponible</b>. Inutile de modifier le fichier, l'appli le lit tel quel.</p>
+    </div>
+  </section>
+
+  <section class="etape">
+    <div class="num">2</div>
+    <div>
+      <h2>Déposer les fichiers dans DNBsim</h2>
+      <p>Ouvrez <a href="./#classe">DNBsim</a> et cliquez sur l'onglet <b>Mode classe</b>. Glissez chaque fichier dans la case <b>Trimestre 1</b>, <b>2</b> ou <b>3</b> (ou cliquez sur <b>Choisir un CSV</b>).</p>
+      <p class="astuce">La moyenne annuelle de chaque matière est la <b>moyenne des trimestres déposés</b> : avec un seul trimestre, c'est déjà une première estimation.</p>
+      <p><b>Brevet blanc</b> <span class="facultatif">facultatif</span><br>Sans notes de brevet blanc, les épreuves sont estimées à partir des moyennes. Si vous en avez, déposez un CSV avec le nom des élèves et une colonne par épreuve : les notes remplacent les estimations.</p>
+    </div>
+  </section>
+
+  <section class="etape">
+    <div class="num">3</div>
+    <div>
+      <h2>Vérifier les colonnes</h2>
+      <p>DNBsim reconnaît seul les codes Pronote (FRANC, MATHS, HI-GE, SCPHY…). Jetez un œil à l'étape <b>Vérifier les colonnes</b> : chaque matière doit être associée à la bonne discipline. Corrigez si besoin avec la liste déroulante, ou choisissez <b>Ignorer</b>.</p>
+      <p class="astuce">Si vous connaissez déjà les <b>2 disciplines de l'épreuve de sciences</b> de l'année, cochez-les : l'estimation sera plus juste.</p>
+    </div>
+  </section>
+
+  <section class="etape">
+    <div class="num">4</div>
+    <div>
+      <h2>Lire les résultats et corriger un élève</h2>
+      <ul>
+        <li>Le tableau donne, pour chaque élève, le contrôle continu, les épreuves, la note finale et la mention. <b>Cliquez sur un en-tête</b> pour trier.</li>
+        <li>Une note <i>en italique</i> est une épreuve <b>estimée</b> à partir des moyennes.</li>
+        <li><span class="alerte">⚠</span> signale un élève <b>à vérifier</b> (moyenne absente, « N.R. », « Abs »…) : le détail est dans la colonne Remarques.</li>
+      </ul>
+      <p><b>Cliquez sur le nom d'un élève</b> pour voir ses notes trimestre par trimestre et les corriger dans la colonne <b>Retenue</b>. Le calcul se refait aussitôt. Valeurs possibles :</p>
+      <div class="valeurs"><code>une note</code><code>N.R.</code><code>Abs</code><code>Disp</code><code>vide</code></div>
+      <p class="astuce">Une moyenne N.R., Abs ou vide ne compte pas. Une <b>épreuve Abs compte 0</b> ; une épreuve vide est estimée. <b>Disp</b> n'est possible qu'en EPS et LV2. Un élève corrigé est marqué ✎.</p>
+    </div>
+  </section>
+
+  <section class="etape">
+    <div class="num">5</div>
+    <div>
+      <h2>Projeter, exporter ou imprimer</h2>
+      <ul>
+        <li><b>Masquer les noms</b> avant de projeter : les élèves deviennent « Élève 1, 2… », numérotés au hasard.</li>
+        <li><b>Exporter en CSV</b> pour retrouver le tableau dans un tableur (avec les vrais noms et vos corrections).</li>
+        <li><b>Imprimer</b> pour une version papier ou PDF du tableau.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="encadre confid">
+    <span class="ico" aria-hidden="true">🔒</span>
+    <p><b>Les données restent sur votre ordinateur.</b> Les fichiers sont lus dans le navigateur : rien n'est envoyé sur Internet, rien n'est conservé. En fermant la page (ou avec <b>Tout effacer</b>), tout disparaît, corrections comprises.</p>
+  </div>
+  <div class="encadre indic">
+    <span class="ico" aria-hidden="true">ℹ️</span>
+    <p><b>Outil de simulation, à titre indicatif.</b> Les résultats ne sont pas officiels : seul le jury du brevet décide.</p>
+  </div>
+
+  <section class="faq">
+    <h2>Questions fréquentes</h2>
+    <details>
+      <summary>Une matière apparaît « sans moyenne » alors qu'elle est remplie dans Pronote</summary>
+      <p>La colonne n'a sans doute pas été reconnue. À l'étape « Vérifier les colonnes », associez-la à la bonne matière : le calcul se met à jour.</p>
+    </details>
+    <details>
+      <summary>Ma classe a deux colonnes de LV2 (espagnol et allemand)</summary>
+      <p>C'est prévu : quand chaque élève n'a qu'une des deux colonnes remplie, DNBsim les réunit en LV2.</p>
+    </details>
+    <details>
+      <summary>Les sections sportives comptent-elles ?</summary>
+      <p>Non. Le contrôle continu ne prend que les disciplines obligatoires : les colonnes de section sportive (FOOTB…) sont ignorées. Les options facultatives (latin, chant choral) ajoutent leurs points au-dessus de 10.</p>
+    </details>
+    <details>
+      <summary>Un élève est absent d'un des fichiers</summary>
+      <p>Il est signalé « absent de 1 fichier » : sa moyenne annuelle est calculée avec les trimestres où il apparaît. Vérifiez l'orthographe de son nom d'un fichier à l'autre.</p>
+    </details>
+  </section>
+
+  <p class="pied">DNBsim · Collège Jean Jaurès — Aire-sur-la-Lys · <a href="./">ralba62.github.io/dnbsim</a></p>
+</div>
+</body>
+</html>
