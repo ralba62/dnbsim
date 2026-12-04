@@ -1,17 +1,20 @@
 /* =====================================================================
    DNBsim — mode classe (enseignants)
-   Le fichier est lu dans le navigateur : rien n'est envoyé, rien n'est gardé.
+   Les fichiers sont lus dans le navigateur : rien n'est envoyé, rien n'est gardé.
    ===================================================================== */
 (function () {
   "use strict";
-  var R = REGLES_DNB, C = CalculDNB, f = C.format;
+  var R = REGLES_DNB, C = CalculDNB, A = APPARENCE, f = C.format;
   var $ = function (id) { return document.getElementById(id); };
 
-  var entetes = [], lignes = [], affect = [], sciencesChoix = [], tri = { col: "finale", sens: -1 }, resultats = [];
+  /* sources[0..2] = trimestres 1 à 3 ; sources[3] = tableau de moyennes annuelles ; blanc = brevet blanc */
+  var sources = [null, null, null, null], blanc = null;
+  var sciencesChoix = [], tri = { col: "finale", sens: -1 }, resultats = [], masquer = false;
+  var NOMS_SOURCES = ["Trimestre 1", "Trimestre 2", "Trimestre 3", "Moyennes annuelles"];
 
-  /* ---------- lecture du CSV ---------- */
+  /* =================== lecture des fichiers =================== */
+
   function decouper(texte) {
-    texte = texte.replace(/^﻿/, "").replace(/\r\n?/g, "\n").trim();
     var premiere = texte.split("\n")[0];
     var sep = [";", "\t", ","].map(function (s) { return [s, premiere.split(s).length]; })
       .sort(function (a, b) { return b[1] - a[1]; })[0][0];
@@ -28,86 +31,191 @@
       else champ += c;
     }
     ligne.push(champ); out.push(ligne);
-    return out.filter(function (l) { return l.some(function (x) { return x.trim() !== ""; }); });
+    return out;
+  }
+
+  /* Lit un CSV (Pronote ou tableur) → { entetes, lignes } */
+  function lireTableau(texte) {
+    texte = texte.replace(/^﻿/, "").replace(/\r\n?/g, "\n")
+      // Pronote insère du code HTML (avec des guillemets non échappés) pour les moyennes
+      // « non représentatives » : on le remplace par la mention N.R.
+      .replace(/<span[^]*?<\/span>/g, "N.R. ")
+      .trim();
+    var t = decouper(texte).map(function (l) { return l.map(function (c) { return c.trim(); }); });
+    t = t.filter(function (l) { return l.some(function (c) { return c !== ""; }); });
+    if (t.length < 2) return null;
+
+    var entetes = t[0], debut = 1;
+    // Export Pronote : 2e ligne = codes matières (FRANC, MATHS…), 3e ligne = coefficients
+    var codes = t[1];
+    var estPronote = codes[0] === "" && codes.filter(function (c) { return /^[A-Z][A-Z0-9-]{1,7}$/.test(c); }).length >= 3;
+    if (estPronote) {
+      entetes = entetes.map(function (h, i) { return codes[i] ? codes[i] : h; });
+      debut = 2;
+      while (debut < t.length && t[debut][0] === "") debut++;
+    }
+    var lignes = t.slice(debut).filter(function (l) {
+      return l[0] !== "" || l.some(function (c) { return c !== ""; });
+    }).filter(function (l) {
+      return !/^moyennes? (de la |des |de )?(classe|groupes?)/i.test(l[0] || "");
+    });
+    return { entetes: entetes, lignes: lignes, pronote: estPronote };
   }
 
   function norm(s) {
     return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   }
 
-  /* Reconnaissance automatique d'une colonne d'après son titre */
-  function deviner(titre) {
+  /* Reconnaissance d'une colonne d'après son titre (intitulé ou code Pronote) */
+  function deviner(titre, modeEpreuves) {
     var t = " " + norm(titre) + " ";
-    if (/ (nom|prenom|eleve|eleves|candidat) /.test(t)) return "nom";
-    if (/moyenne generale|moy gen|^ ?total|classe|rang|absences?/.test(t)) return "";
-    var ep = /brevet|dnb|epreuve|examen|blanc/.test(t) ? "ep:" : "";
-    if (/ oral|soutenance/.test(t)) return "ep:oral";
+    if (/ (nom|prenom|eleve|eleves|candidat|nom prenom) /.test(t) && !/etablissement/.test(t)) return "nom";
+    if (/ moy |moyenne|^ ?total|classe|rang|abs|retard|naissance|ne e le|sexe|redoubl|accompagnement|etablissement/.test(t)) return "";
+    var ep = modeEpreuves || /brevet|dnb|epreuve|examen|blanc/.test(t);
+    if (/ oral|soutenance/.test(t)) return ep ? "ep:oral" : "";
     var m = "";
-    if (/hist|geo/.test(t)) m = "hg";
+    if (/hist|geo| hi ge | hg /.test(t)) m = "hg";
     else if (/ emc |moral|civique/.test(t)) m = "emc";
     else if (/ eps |ed physique|education physique|sport/.test(t)) m = "eps";
     else if (/ svt |vie (et|de la)? ?(la )?terre|sciences de la vie/.test(t)) m = "svt";
-    else if (/physique|chimie| pc /.test(t)) m = "pc";
+    else if (/physique|chimie| pc | ph ch /.test(t)) m = "pc";
     else if (/franc/.test(t)) m = "francais";
     else if (/math/.test(t)) m = "maths";
-    else if (/ lv1 /.test(t)) m = "lv1";
-    else if (/ lv2 /.test(t)) m = "lv2";
-    else if (/anglais/.test(t)) m = "lv1";
-    else if (/espagnol|allemand|italien|portugais|chinois|arabe|russe/.test(t)) m = "lv2";
-    else if (/techno/.test(t)) m = "techno";
-    else if (/arts? plast|plastique/.test(t)) m = "arts";
-    else if (/musi/.test(t)) m = "musique";
-    else if (/latin| lca |antiquite/.test(t)) return "fac:latin";
-    else if (/chor|chant/.test(t)) return "fac:chorale";
+    else if (/ lv1 | [a-z]{2,4}1 /.test(t)) m = "lv1";
+    else if (/ lv2 | [a-z]{2,4}2 /.test(t)) m = "lv2";
+    else if (/anglais| agl /.test(t)) m = "lv1";
+    else if (/espagnol|allemand|italien|portugais|chinois|arabe|russe| esp | all /.test(t)) m = "lv2";
+    else if (/techn/.test(t)) m = "techno";
+    else if (/arts? plast|plastique| a pla /.test(t)) m = "arts";
+    else if (/mus/.test(t)) m = "musique";
+    else if (/latin| lca|antiquite/.test(t)) return ep ? "" : "fac:latin";
+    else if (/chor|chant/.test(t)) return ep ? "" : "fac:chorale";
     else if (/science/.test(t)) return ep ? "ep:sciences" : "";
     if (!m) return "";
-    if (ep) {
-      var existe = R.epreuves.some(function (e) { return e.id === m; });
-      return existe ? "ep:" + m : "";
-    }
+    if (ep) return R.epreuves.some(function (e) { return e.id === m; }) ? "ep:" + m : "";
     return "cc:" + m;
   }
 
-  function options() {
+  function affecter(tab, modeEpreuves) {
+    var aff = tab.entetes.map(function (h) { return deviner(h, modeEpreuves); });
+    // Colonne en double (ex. EPS ×3 chez Pronote) : on garde la plus remplie
+    var rempl = aff.map(function (_, i) { return tab.lignes.filter(function (l) { return (l[i] || "") !== ""; }).length; });
+    aff.forEach(function (a, i) {
+      if (!a || a === "nom") return;
+      aff.forEach(function (b, j) {
+        if (j !== i && b === a && (rempl[j] > rempl[i] || (rempl[j] === rempl[i] && j < i))) aff[i] = "";
+      });
+    });
+    return aff;
+  }
+
+  function lireFichier(fi, fin) {
+    var lec = new FileReader();
+    lec.onload = function () {
+      var txt = lec.result;
+      if (/�/.test(txt)) { // export en Windows-1252
+        var l2 = new FileReader();
+        l2.onload = function () { fin(l2.result); };
+        l2.readAsText(fi, "windows-1252");
+      } else fin(txt);
+    };
+    lec.readAsText(fi, "utf-8");
+  }
+
+  function erreur(msg) { var e = $("erreur-import"); e.textContent = msg || ""; e.hidden = !msg; }
+
+  function chargerSource(k, texte, nomFichier) {
+    erreur("");
+    var tab = lireTableau(texte);
+    if (!tab) { erreur("Le fichier doit contenir une ligne de titres et au moins un élève."); return; }
+    tab.affect = affecter(tab, false);
+    tab.fichier = nomFichier;
+    if (!tab.affect.some(function (a) { return a.indexOf("cc:") === 0; })) {
+      erreur("Aucune colonne de moyenne n'a été reconnue dans « " + nomFichier + " ». Vérifiez les colonnes à l'étape 3.");
+    }
+    if (!tab.affect.some(function (a) { return a === "nom"; })) tab.affect[0] = "nom";
+    sources[k] = tab;
+    toutMettreAJour();
+  }
+
+  function chargerBlanc(texte, nomFichier) {
+    var tab = lireTableau(texte);
+    if (!tab) { erreur("Le fichier de brevet blanc doit contenir une ligne de titres et au moins un élève."); return; }
+    tab.affect = affecter(tab, true);
+    if (!tab.affect.some(function (a) { return a === "nom"; })) tab.affect[0] = "nom";
+    tab.fichier = nomFichier;
+    blanc = tab;
+    toutMettreAJour();
+  }
+
+  /* =================== emplacements de dépôt =================== */
+
+  function slot(titre, tab, onFichier, onRetirer) {
+    var d = document.createElement("div");
+    d.className = "slot" + (tab ? " plein" : "");
+    var id = "f-" + Math.random().toString(36).slice(2, 8);
+    d.innerHTML = "<b>" + titre + "</b><span class='etat'>" +
+      (tab ? "✓ " + tab.lignes.length + " élèves · " + echap(tab.fichier) : "Aucun fichier") + "</span>" +
+      "<div class='slot-act'><label class='btn" + (tab ? " btn-sec" : "") + "' for='" + id + "'>" + (tab ? "Remplacer" : "Choisir un CSV") + "</label>" +
+      "<input type='file' id='" + id + "' accept='.csv,.txt,text/csv' class='sr-only'>" +
+      (tab ? "<button type='button' class='lien'>Retirer</button>" : "") + "</div>";
+    var inp = d.querySelector("input");
+    inp.addEventListener("change", function () {
+      var fi = inp.files[0]; if (!fi) return;
+      lireFichier(fi, function (t) { onFichier(t, fi.name); });
+    });
+    if (tab) d.querySelector(".lien").addEventListener("click", onRetirer);
+    // glisser-déposer
+    d.addEventListener("dragover", function (e) { e.preventDefault(); d.classList.add("survol"); });
+    d.addEventListener("dragleave", function () { d.classList.remove("survol"); });
+    d.addEventListener("drop", function (e) {
+      e.preventDefault(); d.classList.remove("survol");
+      var fi = e.dataTransfer.files[0]; if (!fi) return;
+      lireFichier(fi, function (t) { onFichier(t, fi.name); });
+    });
+    return d;
+  }
+
+  function construireSlots() {
+    var box = $("trimestres");
+    box.innerHTML = "";
+    [0, 1, 2].forEach(function (k) {
+      box.appendChild(slot(NOMS_SOURCES[k], sources[k],
+        function (t, n) { chargerSource(k, t, n); },
+        function () { sources[k] = null; toutMettreAJour(); }));
+    });
+    if (sources[3]) {
+      box.appendChild(slot(NOMS_SOURCES[3], sources[3], function (t, n) { chargerSource(3, t, n); }, function () { sources[3] = null; toutMettreAJour(); }));
+    }
+    var sb = $("slot-blanc");
+    sb.innerHTML = "";
+    sb.appendChild(slot("Brevet blanc", blanc, chargerBlanc, function () { blanc = null; toutMettreAJour(); }));
+  }
+
+  /* =================== vérification des colonnes =================== */
+
+  function options(modeEpreuves) {
     var o = [["", "Ignorer"], ["nom", "Nom / prénom de l'élève"]];
-    R.disciplines.forEach(function (d) { o.push(["cc:" + d.id, "Moyenne · " + d.nom]); });
-    R.facultatifs.forEach(function (d) { o.push(["fac:" + d.id, "Facultatif · " + d.nom]); });
+    if (!modeEpreuves) {
+      R.disciplines.forEach(function (d) { o.push(["cc:" + d.id, "Moyenne · " + d.nom]); });
+      R.facultatifs.forEach(function (d) { o.push(["fac:" + d.id, "Option · " + d.nom]); });
+    }
     R.epreuves.forEach(function (e) { o.push(["ep:" + e.id, "Épreuve · " + e.nom]); });
     return o;
   }
 
-  function charger(texte) {
-    var err = $("erreur-import");
-    err.hidden = true;
-    var t = decouper(texte);
-    if (t.length < 2) { err.textContent = "Le tableau doit contenir une ligne de titres et au moins un élève."; err.hidden = false; return; }
-    entetes = t[0].map(function (x) { return x.trim(); });
-    lignes = t.slice(1);
-    var deja = {};
-    affect = entetes.map(function (h) {
-      var g = deviner(h);
-      if (g && g !== "nom") { if (deja[g]) g = ""; deja[g] = true; }
-      return g;
-    });
-    if (!affect.some(function (a) { return a.indexOf("cc:") === 0; })) {
-      err.textContent = "Aucune colonne de moyenne n'a été reconnue. Vérifiez la ligne de titres, ou choisissez les colonnes à la main ci-dessous.";
-      err.hidden = false;
-    }
-    construireColonnes();
-    $("bloc-colonnes").hidden = false;
-    $("bloc-tableau").hidden = false;
-    calculer();
-    $("bloc-colonnes").scrollIntoView({ behavior: "smooth" });
-  }
-
-  function construireColonnes() {
-    var box = $("colonnes");
-    box.innerHTML = "";
-    var opts = options();
-    entetes.forEach(function (h, i) {
+  function blocColonnes(titre, tab, modeEpreuves) {
+    var det = document.createElement("details");
+    det.className = "carte-col";
+    var n = tab.affect.filter(function (a) { return a; }).length;
+    det.innerHTML = "<summary>" + titre + " · " + n + " colonne" + (n > 1 ? "s" : "") + " utilisée" + (n > 1 ? "s" : "") + " sur " + tab.entetes.length + "</summary>";
+    var grille = document.createElement("div");
+    grille.className = "colonnes";
+    var opts = options(modeEpreuves);
+    tab.entetes.forEach(function (h, i) {
       var d = document.createElement("div");
-      d.className = "col" + (affect[i] ? "" : " ignoree");
-      var id = "col-" + i;
+      d.className = "col" + (tab.affect[i] ? "" : " ignoree");
+      var id = "col-" + Math.random().toString(36).slice(2, 8);
       var lab = document.createElement("label");
       lab.setAttribute("for", id);
       lab.textContent = h || "(colonne " + (i + 1) + ")";
@@ -115,15 +223,24 @@
       var sel = document.createElement("select");
       sel.id = id;
       opts.forEach(function (o) { var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
-      sel.value = affect[i];
-      sel.addEventListener("change", function () { affect[i] = sel.value; d.className = "col" + (sel.value ? "" : " ignoree"); calculer(); });
+      sel.value = tab.affect[i];
+      sel.addEventListener("change", function () { tab.affect[i] = sel.value; d.className = "col" + (sel.value ? "" : " ignoree"); calculer(); });
       d.appendChild(lab); d.appendChild(sel);
-      box.appendChild(d);
+      grille.appendChild(d);
     });
+    det.appendChild(grille);
+    return det;
+  }
+
+  function construireColonnes() {
+    var box = $("colonnes");
+    box.innerHTML = "";
+    sources.forEach(function (s, k) { if (s) box.appendChild(blocColonnes(NOMS_SOURCES[k], s, false)); });
+    if (blanc) box.appendChild(blocColonnes("Brevet blanc", blanc, true));
     var sc = $("classe-sciences");
     if (!sc.children.length) {
       R.sciences.forEach(function (s) {
-        var lab = document.createElement("label"); lab.className = "case";
+        var lab = document.createElement("label"); lab.className = "puce";
         var inp = document.createElement("input"); inp.type = "checkbox";
         inp.addEventListener("change", function () {
           var c = sciencesChoix.filter(function (x) { return x !== s.id; });
@@ -131,44 +248,147 @@
           if (c.length > 2) { inp.checked = false; return; }
           sciencesChoix = c; calculer();
         });
-        lab.appendChild(inp); lab.appendChild(document.createTextNode(s.nom));
+        lab.appendChild(inp);
+        var co = document.createElement("span"); co.className = "coche"; co.setAttribute("aria-hidden", "true");
+        lab.appendChild(co);
+        lab.appendChild(document.createTextNode(s.nom));
         sc.appendChild(lab);
       });
     }
   }
 
-  /* ---------- calcul ---------- */
+  /* =================== calcul =================== */
+
+  /* Clé de rapprochement : « DUPONT Léa » = « Léa Dupont » = « dupont lea » */
+  function cle(nom) { return norm(nom).split(" ").filter(Boolean).sort().join(" "); }
+
+  function lireCellule(brut) {
+    var s = (brut || "").trim();
+    if (s === "") return { t: "vide" };
+    if (/^n\.?\s?r\.?/i.test(s)) return { t: "nr" };
+    if (/^abs/i.test(s)) return { t: "abs" };
+    var v = C.lireNote(s);
+    if (v === "D") return { t: "disp" };
+    if (C.estNombre(v)) return { t: "num", v: v };
+    return { t: "illisible" };
+  }
+
+  function nomLigne(tab, l) {
+    return tab.affect.map(function (a, i) { return a === "nom" ? l[i] : ""; }).filter(Boolean).join(" ").trim();
+  }
+
   function calculer() {
-    resultats = lignes.map(function (l) {
-      var d = { moyennes: {}, facultatifs: {}, epreuves: {}, sciencesChoix: sciencesChoix }, noms = [], douteux = 0;
-      affect.forEach(function (a, i) {
-        var brut = (l[i] || "").trim();
-        if (!a) return;
-        if (a === "nom") { if (brut) noms.push(brut); return; }
-        var v = C.lireNote(brut);
-        if (typeof v === "number" && isNaN(v)) { v = null; if (brut) douteux++; }
-        var p = a.split(":"), cible = p[0] === "cc" ? d.moyennes : p[0] === "fac" ? d.facultatifs : d.epreuves;
-        if (v === "D" && !(p[0] === "cc" && R.disciplines.some(function (x) { return x.id === p[1] && x.dispensable; }))) v = null;
-        cible[p[1]] = v;
+    var eleves = {}, ordre = [];
+    function eleve(nom) {
+      var k = cle(nom);
+      if (!eleves[k]) { eleves[k] = { nom: nom, sources: [], cellules: {}, blanc: {} }; ordre.push(k); }
+      return eleves[k];
+    }
+
+    sources.forEach(function (tab, s) {
+      if (!tab) return;
+      tab.lignes.forEach(function (l) {
+        var nom = nomLigne(tab, l);
+        if (!nom) return;
+        var e = eleve(nom);
+        e.sources.push(s);
+        tab.affect.forEach(function (a, i) {
+          if (!a || a === "nom") return;
+          (e.cellules[a] = e.cellules[a] || []).push({ s: s, c: lireCellule(l[i]) });
+        });
       });
+    });
+
+    var orphelins = [];
+    if (blanc) {
+      blanc.lignes.forEach(function (l) {
+        var nom = nomLigne(blanc, l);
+        if (!nom) return;
+        var e = eleves[cle(nom)];
+        if (!e) { orphelins.push(nom); return; }
+        blanc.affect.forEach(function (a, i) {
+          if (a.indexOf("ep:") !== 0) return;
+          var c = lireCellule(l[i]);
+          if (c.t === "num") e.blanc[a.slice(3)] = c.v;
+        });
+      });
+    }
+
+    var nbTrim = sources.slice(0, 3).filter(Boolean).length;
+
+    resultats = ordre.map(function (k, rang) {
+      var e = eleves[k];
+      var d = { moyennes: {}, facultatifs: {}, epreuves: {}, sciencesChoix: sciencesChoix }, rq = [];
+      var signal = { nr: {}, abs: {}, illisible: {} }; // type → matière → [trimestres]
+      Object.keys(e.cellules).forEach(function (a) {
+        var p = a.split(":"), type = p[0], id = p[1];
+        var liste = e.cellules[a];
+        var nums = liste.filter(function (x) { return x.c.t === "num"; }).map(function (x) { return x.c.v; });
+        var disp = liste.some(function (x) { return x.c.t === "disp"; });
+        liste.forEach(function (x) {
+          if (signal[x.c.t]) (signal[x.c.t][id] = signal[x.c.t][id] || []).push(x.s < 3 ? "T" + (x.s + 1) : "");
+        });
+        var cible = type === "cc" ? d.moyennes : type === "fac" ? d.facultatifs : d.epreuves;
+        if (nums.length) cible[id] = nums.reduce(function (x, y) { return x + y; }, 0) / nums.length;
+        else if (disp && type === "cc" && R.disciplines.some(function (x) { return x.id === id && x.dispensable; })) cible[id] = "D";
+        else cible[id] = null;
+      });
+      Object.keys(e.blanc).forEach(function (id) { d.epreuves[id] = e.blanc[id]; });
+
+      // Remarques regroupées : « N.R. Fr (T1) · Abs HG, EMC (T1, T2) » ou « Abs partout »
+      var nbCc = Object.keys(e.cellules).filter(function (a) { return a.indexOf("cc:") === 0; }).length;
+      [["nr", "N.R."], ["abs", "Abs"], ["illisible", "illisible"]].forEach(function (t) {
+        var ids = Object.keys(signal[t[0]]);
+        if (!ids.length) return;
+        if (t[0] === "abs" && nbCc && ids.length >= nbCc) { rq.push("Abs partout"); return; }
+        var parTrim = {};
+        ids.forEach(function (id) {
+          var k = signal[t[0]][id].filter(Boolean).join(", ");
+          (parTrim[k] = parTrim[k] || []).push((A[id] || {}).abrev || id);
+        });
+        Object.keys(parTrim).forEach(function (k) { rq.push(t[1] + " " + parTrim[k].join(", ") + (k ? " (" + k + ")" : "")); });
+      });
+
       var r = C.calculer(R, d);
-      r.nom = noms.join(" ") || "—";
-      r.incomplet = r.cc.manquantes.length > 0 || douteux > 0;
+      r.nom = e.nom;
+      r.rang = rang + 1;
+      var trims = e.sources.filter(function (s) { return s < 3; }).length;
+      r.trims = nbTrim ? trims + "/" + nbTrim : "—";
+      if (nbTrim && trims < nbTrim) rq.unshift("absent de " + (nbTrim - trims) + " fichier" + (nbTrim - trims > 1 ? "s" : ""));
+      var manq = r.cc.manquantes.filter(function (id) { return !e.cellules["cc:" + id] || !e.cellules["cc:" + id].length; });
+      if (manq.length && manq.length < R.disciplines.length) rq.push("sans moyenne : " + manq.map(function (id) { return (A[id] || {}).abrev || id; }).join(", "));
+      r.remarques = rq;
+      r.incomplet = rq.length > 0 || r.cc.manquantes.length > 0;
       return r;
     });
+
+    var m = $("manquants-blanc");
+    if (m) m.remove();
+    if (orphelins.length) {
+      var p = document.createElement("p");
+      p.id = "manquants-blanc"; p.className = "manquants";
+      p.textContent = "Brevet blanc : " + orphelins.length + " nom" + (orphelins.length > 1 ? "s" : "") + " sans correspondance dans les moyennes (" + orphelins.slice(0, 6).join(", ") + (orphelins.length > 6 ? "…" : "") + "). Vérifiez l'orthographe.";
+      $("slot-blanc").after(p);
+    }
     afficher();
   }
 
+  /* =================== tableau =================== */
+
+  function nomAffiche(r) { return masquer ? "Élève " + r.rang : r.nom; }
+
   var colonnes = [
-    { id: "nom", nom: "Élève", val: function (r) { return r.nom; } },
+    { id: "nom", nom: "Élève", val: function (r) { return masquer ? r.rang : r.nom; } },
+    { id: "trims", nom: "Trim.", val: function (r) { return r.trims; } },
     { id: "cc", nom: "Contr. continu", val: function (r) { return r.cc.valeur; } }
   ].concat(R.epreuves.map(function (ep, k) {
     var courts = { francais: "Fr.", maths: "Maths", hg: "HG", emc: "EMC", sciences: "Sciences", oral: "Oral" };
-    return { id: "ep" + k, nom: courts[ep.id] || ep.nom, ep: k, val: function (r) { return r.epreuves[k].note; } };
+    return { id: "ep" + k, nom: courts[ep.id] || ep.nom, coul: ep.id, val: function (r) { return r.epreuves[k].note; } };
   })).concat([
     { id: "moyep", nom: "Épreuves", val: function (r) { return r.moyEpreuves; } },
     { id: "finale", nom: "Finale", val: function (r) { return r.finale; } },
-    { id: "mention", nom: "Résultat", val: function (r) { return r.finale; } }
+    { id: "mention", nom: "Résultat", val: function (r) { return r.finale; } },
+    { id: "rq", nom: "Remarques", val: function (r) { return r.remarques.length; } }
   ]);
 
   function afficher() {
@@ -183,21 +403,23 @@
     var h = "<thead><tr>";
     colonnes.forEach(function (c) {
       var s = c.id === tri.col ? (tri.sens > 0 ? "ascending" : "descending") : "none";
-      h += "<th scope='col' tabindex='0' data-col='" + c.id + "' aria-sort='" + s + "'>" + c.nom + "</th>";
+      var pt = c.coul ? "<span class='pt' style='--c:" + A[c.coul].couleur + "'></span>" : "";
+      h += "<th scope='col' tabindex='0' data-col='" + c.id + "' aria-sort='" + s + "'>" + pt + c.nom + "</th>";
     });
     h += "</tr></thead><tbody>";
     res.forEach(function (r) {
-      h += "<tr" + (r.incomplet ? " class='incomplet' title='Moyennes manquantes ou illisibles'" : "") + ">";
-      h += "<th scope='row'>" + echap(r.nom) + "</th><td>" + f(r.cc.valeur) + "</td>";
+      h += "<tr" + (r.incomplet ? " class='incomplet'" : "") + ">";
+      h += "<th scope='row'>" + echap(nomAffiche(r)) + "</th><td class='tr'>" + r.trims + "</td><td>" + f(r.cc.valeur) + "</td>";
       r.epreuves.forEach(function (e) { h += "<td" + (e.source === "estimee" ? " class='est'" : "") + ">" + f(e.note, 1) + "</td>"; });
       h += "<td>" + f(r.moyEpreuves) + "</td><td class='fin'>" + f(r.finale) + "</td>";
-      h += "<td>" + (r.palier ? "<span class='m' data-p='" + r.palier.id + "'>" + r.palier.court + "</span>" : "—") + "</td></tr>";
+      h += "<td>" + (r.palier ? "<span class='m' data-p='" + r.palier.id + "'>" + r.palier.court + "</span>" : "—") + "</td>";
+      h += "<td class='rq'>" + echap(r.remarques.join(" · ")) + "</td></tr>";
     });
     tab.innerHTML = h + "</tbody>";
     tab.querySelectorAll("thead th").forEach(function (th) {
       var go = function () {
         var c = th.dataset.col;
-        tri = { col: c, sens: tri.col === c ? -tri.sens : (c === "nom" ? 1 : -1) };
+        tri = { col: c, sens: tri.col === c ? -tri.sens : (c === "nom" || c === "trims" ? 1 : -1) };
         afficher();
         var n = $("tableau").querySelector("th[data-col='" + c + "']"); if (n) n.focus();
       };
@@ -218,20 +440,21 @@
     h += "<div><b>" + f(moy) + "</b><span>moyenne finale</span></div>";
     R.paliers.slice(2).forEach(function (p) { h += "<div><b>" + (cpt[p.id] || 0) + "</b><span>" + p.court + "</span></div>"; });
     var inc = resultats.filter(function (r) { return r.incomplet; }).length;
-    if (inc) h += "<div><b>" + inc + "</b><span>⚠ données incomplètes</span></div>";
+    if (inc) h += "<div><b>" + inc + "</b><span>⚠ à vérifier</span></div>";
     $("synthese").innerHTML = h;
   }
 
   function echap(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
-  /* ---------- export ---------- */
+  /* =================== export =================== */
   function exporter() {
     var q = function (s) { s = String(s); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     var n = function (x) { return x === null ? "" : x.toFixed(2).replace(".", ","); };
-    var lignesCsv = [["Élève", "Contrôle continu"].concat(R.epreuves.map(function (e) { return e.nom; })).concat(["Moyenne épreuves", "Note finale", "Résultat", "Épreuves estimées"]).map(q).join(";")];
+    var lignesCsv = [["Élève", "Trimestres", "Contrôle continu"].concat(R.epreuves.map(function (e) { return e.nom; }))
+      .concat(["Moyenne épreuves", "Note finale", "Résultat", "Épreuves estimées", "Remarques"]).map(q).join(";")];
     resultats.forEach(function (r) {
-      lignesCsv.push([q(r.nom), n(r.cc.valeur)].concat(r.epreuves.map(function (e) { return n(e.note); }))
-        .concat([n(r.moyEpreuves), n(r.finale), q(r.palier ? r.palier.court : ""), r.nbEstimees]).join(";"));
+      lignesCsv.push([q(r.nom), q(r.trims), n(r.cc.valeur)].concat(r.epreuves.map(function (e) { return n(e.note); }))
+        .concat([n(r.moyEpreuves), n(r.finale), q(r.palier ? r.palier.court : ""), r.nbEstimees, q(r.remarques.join(" · "))]).join(";"));
     });
     var blob = new Blob(["﻿" + lignesCsv.join("\r\n")], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a");
@@ -241,26 +464,32 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
-  /* ---------- événements ---------- */
-  $("fichier").addEventListener("change", function (e) {
-    var fi = e.target.files[0];
-    if (!fi) return;
-    var lec = new FileReader();
-    lec.onload = function () {
-      var txt = lec.result;
-      // Exports Excel/Pronote parfois en Windows-1252 : on relit si des caractères sont cassés
-      if (/�/.test(txt)) {
-        var l2 = new FileReader();
-        l2.onload = function () { charger(l2.result); };
-        l2.readAsText(fi, "windows-1252");
-      } else charger(txt);
-    };
-    lec.readAsText(fi, "utf-8");
-    e.target.value = "";
-  });
-  $("btn-colle").addEventListener("click", function () { charger($("colle").value); });
+  /* =================== orchestration =================== */
+  function toutMettreAJour() {
+    construireSlots();
+    var a = sources.some(Boolean);
+    $("bloc-blanc").hidden = !a;
+    $("bloc-colonnes").hidden = !a;
+    $("bloc-tableau").hidden = !a;
+    if (!a) { resultats = []; var m = $("manquants-blanc"); if (m) m.remove(); return; }
+    construireColonnes();
+    calculer();
+  }
+
+  $("btn-colle").addEventListener("click", function () { chargerSource(3, $("colle").value, "tableau collé"); });
   $("btn-export").addEventListener("click", exporter);
   $("btn-imprimer-classe").addEventListener("click", function () { window.print(); });
+  $("btn-noms").addEventListener("click", function () {
+    masquer = !masquer;
+    this.setAttribute("aria-pressed", masquer ? "true" : "false");
+    this.textContent = masquer ? "Afficher les noms" : "Masquer les noms";
+    afficher();
+  });
 
-  window.__dnbClasse = { charger: charger, deviner: deviner, resultats: function () { return resultats; } };
+  construireSlots();
+  window.__dnbClasse = {
+    charger: function (t, k, nom) { chargerSource(k === undefined ? 0 : k, t, nom || "test.csv"); },
+    blanc: function (t) { chargerBlanc(t, "blanc.csv"); },
+    deviner: deviner, lireTableau: lireTableau, resultats: function () { return resultats; }
+  };
 })();

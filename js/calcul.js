@@ -61,14 +61,16 @@ var CalculDNB = (function () {
   function estimer(R, d, ep, cc) {
     if (ep.estimation === "sciences") {
       var choix = (d.sciencesChoix && d.sciencesChoix.length === 2) ? d.sciencesChoix : R.sciences.map(function (s) { return s.id; });
-      return moyenne(choix.map(function (id) { return d.moyennes[id]; }));
+      var sc = moyenne(choix.map(function (id) { return d.moyennes[id]; }));
+      return sc !== null ? sc : cc.sansBonus;
     }
     if (ep.estimation[0] === "*") return cc.sansBonus;
     for (var i = 0; i < ep.estimation.length; i++) {
       var v = d.moyennes[ep.estimation[i]];
       if (estNombre(v)) return v;
     }
-    return null;
+    // Matière sans moyenne : on se rabat sur la moyenne générale du contrôle continu
+    return cc.sansBonus;
   }
 
   /* ---------- Calcul complet ---------- */

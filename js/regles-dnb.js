@@ -24,7 +24,7 @@ var REGLES_DNB = {
     { id: "francais",  nom: "Français" },
     { id: "maths",     nom: "Mathématiques" },
     { id: "hg",        nom: "Histoire-géographie" },
-    { id: "emc",       nom: "EMC", aide: "Laisse vide si l'EMC n'a pas de moyenne séparée sur ton bulletin." },
+    { id: "emc",       nom: "EMC", aide: "Vide si pas de moyenne à part" },
     { id: "lv1",       nom: "LV1" },
     { id: "lv2",       nom: "LV2", dispensable: true },
     { id: "svt",       nom: "SVT" },

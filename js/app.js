@@ -3,15 +3,17 @@
    ===================================================================== */
 (function () {
   "use strict";
-  var R = REGLES_DNB, C = CalculDNB, f = C.format;
+  var R = REGLES_DNB, C = CalculDNB, A = APPARENCE, f = C.format;
   var CLE = "dnbsim-v2";
   var $ = function (id) { return document.getElementById(id); };
+  var reduit = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- état ---------- */
-  var etatVide = function () {
+  function etatVide() {
     return { facultatifs: {}, dispenses: {}, section: "non", moyennes: {}, moyFacult: {}, epreuves: {}, sciencesChoix: [], cible: "" };
-  };
+  }
   var etat = charger();
+  var dernierPalier = null, scoreAffiche = null;
 
   function charger() {
     try {
@@ -24,7 +26,7 @@
     try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) { /* mode privé */ }
   }
 
-  /* ---------- construction de la page ---------- */
+  /* ---------- petits outils ---------- */
   function el(tag, attrs, html) {
     var e = document.createElement(tag);
     for (var k in attrs || {}) {
@@ -34,68 +36,77 @@
     if (html) e.innerHTML = html;
     return e;
   }
+  function couleur(id) { return (A[id] || A.section).couleur; }
+  function abrev(id) { return (A[id] || { abrev: "?" }).abrev; }
+  function pastille(id) {
+    var p = el("span", { "class": "pastille", "aria-hidden": "true", text: abrev(id) });
+    p.style.setProperty("--c", couleur(id));
+    return p;
+  }
 
-  function caseACocher(id, nom, coche, onChange) {
-    var lab = el("label", { "class": "case" });
+  /* Puce à cocher (case à cocher native, stylée) */
+  function puce(id, nom, coche, coul, onChange) {
+    var lab = el("label", { "class": "puce" });
+    if (coul) lab.style.setProperty("--c", coul);
     var inp = el("input", { type: "checkbox", id: id });
     inp.checked = !!coche;
     inp.addEventListener("change", function () { onChange(inp.checked, inp); });
     lab.appendChild(inp);
+    lab.appendChild(el("span", { "class": "coche", "aria-hidden": "true" }));
     lab.appendChild(document.createTextNode(nom));
     return lab;
   }
 
-  /* Une ligne « matière + champ de note » */
-  function champNote(o) {
-    var row = el("div", { "class": "note" });
+  /* Tuile « matière + note » */
+  function tuile(o) {
+    var t = el("div", { "class": "tuile", "data-id": o.cle });
+    t.style.setProperty("--c", couleur(o.couleurId));
+    t.appendChild(pastille(o.couleurId));
     var lab = el("label", { "for": o.id });
-    lab.textContent = o.nom;
-    if (o.badge) { lab.appendChild(document.createTextNode(" ")); lab.appendChild(el("span", { "class": "tag coef", text: o.badge })); }
+    lab.appendChild(document.createTextNode(o.nom));
     if (o.sous) lab.appendChild(el("span", { "class": "sous", text: o.sous }));
+    var tags = el("span", { "class": "tags" });
+    if (o.badge) tags.appendChild(el("span", { "class": "tag coef", text: o.badge }));
+    lab.appendChild(tags);
+    t.appendChild(lab);
+
     var box = el("div", { "class": "saisie" });
-    var inp = el("input", {
-      id: o.id, type: "text", inputmode: "decimal", autocomplete: "off",
-      "aria-describedby": o.id + "-err"
-    });
+    var inp = el("input", { id: o.id, type: "text", inputmode: "decimal", autocomplete: "off", "aria-describedby": o.id + "-err" });
     inp.value = o.valeur || "";
     box.appendChild(inp);
     box.appendChild(el("span", { "class": "sur", text: "/20" }));
-    row.appendChild(lab);
-    row.appendChild(box);
-    var err = el("p", { "class": "msg-err", id: o.id + "-err", "aria-live": "polite" });
-    row.appendChild(err);
+    t.appendChild(box);
+    t.appendChild(el("p", { "class": "msg-err", id: o.id + "-err", "aria-live": "polite" }));
+    t.appendChild(el("i", { "class": "niveau-note", "aria-hidden": "true" }, "<i></i>"));
 
-    inp.addEventListener("input", function () {
-      o.onInput(inp.value);
-      valider(row, inp, err);
-      maj();
-    });
-    inp.addEventListener("blur", function () { valider(row, inp, err, true); });
-    valider(row, inp, err, true);
-    return row;
+    inp.addEventListener("input", function () { o.onInput(inp.value); valider(t, inp, false); maj(); });
+    inp.addEventListener("blur", function () { valider(t, inp, true); });
+    valider(t, inp, true);
+    return t;
   }
 
-  function valider(row, inp, err, strict) {
+  function valider(t, inp, strict) {
     var v = C.lireNote(inp.value);
-    var bad = typeof v === "number" && isNaN(v);
-    if (v === "D") bad = true; // les dispenses passent par les cases du profil
-    // pendant la frappe, on ne gêne pas « 12, » : on attend la sortie du champ
+    var bad = (typeof v === "number" && isNaN(v)) || v === "D";
     if (bad && !strict && /[.,]$/.test(inp.value.trim())) bad = false;
-    row.classList.toggle("invalide", bad);
+    t.classList.toggle("invalide", bad);
     inp.setAttribute("aria-invalid", bad ? "true" : "false");
-    err.textContent = bad ? "Écris une note entre 0 et 20 (exemple : 12,5)." : "";
+    t.querySelector(".msg-err").textContent = bad ? "Une note entre 0 et 20, par exemple 12,5." : "";
+    if (C.estNombre(v)) t.style.setProperty("--v", v / 20);
+    else if (!t.classList.contains("estimee")) t.style.setProperty("--v", 0);
   }
 
+  /* ---------- construction ---------- */
   function construireProfil() {
     var lf = $("liste-facultatifs");
     R.facultatifs.forEach(function (fa) {
-      lf.appendChild(caseACocher("fac-" + fa.id, fa.nom, etat.facultatifs[fa.id], function (v) {
+      lf.appendChild(puce("fac-" + fa.id, fa.nom, etat.facultatifs[fa.id], couleur(fa.id), function (v) {
         etat.facultatifs[fa.id] = v; construireMoyFacultatifs(); maj();
       }));
     });
     var ld = $("liste-dispenses");
     R.disciplines.filter(function (d) { return d.dispensable; }).forEach(function (d) {
-      ld.appendChild(caseACocher("disp-" + d.id, (d.id === "eps" ? "Dispensé(e) d'EPS" : "Dispensé(e) de " + d.nom), etat.dispenses[d.id], function (v) {
+      ld.appendChild(puce("disp-" + d.id, d.id === "eps" ? "Dispensé(e) d'EPS" : "Dispensé(e) de " + d.nom, etat.dispenses[d.id], couleur(d.id), function (v) {
         etat.dispenses[d.id] = v; construireMoyennes(); maj();
       }));
     });
@@ -105,9 +116,7 @@
     sel.addEventListener("change", function () { etat.section = sel.value; majSection(); construireMoyennes(); maj(); });
     majSection();
   }
-  function majSection() {
-    $("aide-section").hidden = etat.section === "non" || R.sectionSportiveCompte;
-  }
+  function majSection() { $("aide-section").hidden = etat.section === "non" || R.sectionSportiveCompte; }
 
   function construireMoyennes() {
     var box = $("liste-moyennes");
@@ -116,14 +125,16 @@
     if (R.sectionSportiveCompte && etat.section !== "non") liste.push({ id: "section", nom: "Section sportive" });
     liste.forEach(function (d) {
       if (d.dispensable && etat.dispenses[d.id]) {
-        var row = el("div", { "class": "note disp" });
-        row.appendChild(el("span", { text: d.nom }));
-        row.appendChild(el("span", { "class": "tag est", text: "Dispensé(e) · retiré du calcul" }));
-        box.appendChild(row);
+        var t = el("div", { "class": "tuile disp" });
+        t.style.setProperty("--c", couleur(d.id));
+        t.appendChild(pastille(d.id));
+        t.appendChild(el("span", { text: d.nom }));
+        t.appendChild(el("span", { "class": "saisie", text: "Dispensé(e)" }));
+        box.appendChild(t);
         return;
       }
-      box.appendChild(champNote({
-        id: "m-" + d.id, nom: d.nom, sous: d.aide, valeur: etat.moyennes[d.id],
+      box.appendChild(tuile({
+        id: "m-" + d.id, cle: d.id, couleurId: d.id, nom: d.nom, sous: d.aide, valeur: etat.moyennes[d.id],
         onInput: function (v) { etat.moyennes[d.id] = v; }
       }));
     });
@@ -134,9 +145,10 @@
     box.innerHTML = "";
     R.facultatifs.forEach(function (fa) {
       if (!etat.facultatifs[fa.id]) return;
-      box.appendChild(champNote({
-        id: "mf-" + fa.id, nom: fa.nom, sous: "Enseignement facultatif · bonus si plus de 10",
-        valeur: etat.moyFacult[fa.id], onInput: function (v) { etat.moyFacult[fa.id] = v; }
+      box.appendChild(tuile({
+        id: "mf-" + fa.id, cle: fa.id, couleurId: fa.id, nom: fa.nom, badge: "bonus",
+        sous: "Option : compte si plus de 10", valeur: etat.moyFacult[fa.id],
+        onInput: function (v) { etat.moyFacult[fa.id] = v; }
       }));
     });
   }
@@ -144,15 +156,15 @@
   function construireEpreuves() {
     var box = $("liste-epreuves");
     R.epreuves.forEach(function (ep) {
-      box.appendChild(champNote({
-        id: "e-" + ep.id, nom: ep.nom, badge: "coef " + String(ep.coef).replace(".", ","),
-        sous: ep.duree ? "Durée : " + ep.duree : "",
+      box.appendChild(tuile({
+        id: "e-" + ep.id, cle: ep.id, couleurId: ep.id, nom: ep.nom,
+        badge: "coef " + String(ep.coef).replace(".", ","), sous: ep.duree ? ep.duree : "",
         valeur: etat.epreuves[ep.id], onInput: function (v) { etat.epreuves[ep.id] = v; }
       }));
     });
     var ls = $("liste-sciences");
     R.sciences.forEach(function (s) {
-      ls.appendChild(caseACocher("sc-" + s.id, s.nom, etat.sciencesChoix.indexOf(s.id) >= 0, function (v, inp) {
+      ls.appendChild(puce("sc-" + s.id, s.nom, etat.sciencesChoix.indexOf(s.id) >= 0, couleur(s.id), function (v, inp) {
         var c = etat.sciencesChoix.filter(function (x) { return x !== s.id; });
         if (v) c.push(s.id);
         if (c.length > 2) { inp.checked = false; c = c.filter(function (x) { return x !== s.id; }); }
@@ -160,6 +172,73 @@
         maj();
       }));
     });
+  }
+
+  /* Jauge : arc de 270°, paliers marqués */
+  var RAYON = 82, LONG_ARC = 2 * Math.PI * RAYON * 0.75;
+  function construireJauge() {
+    var g = $("jauge-points");
+    g.innerHTML = "";
+    var ns = "http://www.w3.org/2000/svg";
+    R.paliers.slice(1).forEach(function (p) {
+      var a = (135 + 270 * p.min / 20) * Math.PI / 180;
+      var c = document.createElementNS(ns, "circle");
+      c.setAttribute("cx", 100 + RAYON * Math.cos(a));
+      c.setAttribute("cy", 100 + RAYON * Math.sin(a));
+      c.setAttribute("r", 4.5);
+      c.setAttribute("class", "j-point");
+      c.dataset.min = p.min;
+      g.appendChild(c);
+      var t = document.createElementNS(ns, "text");
+      t.setAttribute("x", 100 + (RAYON + 17) * Math.cos(a));
+      t.setAttribute("y", 100 + (RAYON + 17) * Math.sin(a) + 3.5);
+      t.setAttribute("text-anchor", "middle");
+      t.setAttribute("class", "j-lbl");
+      t.dataset.min = p.min;
+      t.textContent = p.min;
+      g.appendChild(t);
+    });
+    var md = $("medailles");
+    md.innerHTML = "";
+    R.paliers.slice(1).forEach(function (p) {
+      var li = el("li", { "data-p": p.id, "data-min": p.min });
+      li.appendChild(el("span", { "class": "med", text: p.min }));
+      li.appendChild(document.createTextNode(p.court));
+      md.appendChild(li);
+    });
+  }
+
+  function majJauge(note) {
+    var frac = note === null ? 0 : Math.max(0, Math.min(1, note / 20));
+    var d = (LONG_ARC * frac).toFixed(1) + " 1000";
+    $("arc").style.strokeDasharray = d;
+    $("arc-halo").style.strokeDasharray = d;
+    document.querySelectorAll("#jauge-points [data-min]").forEach(function (n) {
+      n.classList.toggle("on", note !== null && note + 1e-9 >= +n.dataset.min);
+    });
+    var actuel = note === null ? null : C.palier(R, note).id;
+    document.querySelectorAll("#medailles li").forEach(function (li) {
+      li.classList.toggle("on", note !== null && note + 1e-9 >= +li.dataset.min);
+      li.classList.toggle("actuel", li.dataset.p === actuel);
+    });
+  }
+
+  /* Le score défile jusqu'à sa valeur */
+  var animScore = null;
+  function afficherScore(v) {
+    var cible = $("score"), barre = $("barre-score");
+    if (v === null) { cible.textContent = "—"; barre.textContent = "—"; scoreAffiche = null; return; }
+    var depart = scoreAffiche === null ? Math.max(0, v - 4) : scoreAffiche;
+    scoreAffiche = v;
+    if (reduit || Math.abs(v - depart) < 0.005) { cible.textContent = f(v); barre.textContent = f(v); return; }
+    cancelAnimationFrame(animScore);
+    var t0 = performance.now(), duree = 650;
+    (function pas(t) {
+      var k = Math.min(1, (t - t0) / duree), e = 1 - Math.pow(1 - k, 3);
+      var x = depart + (v - depart) * e;
+      cible.textContent = f(x); barre.textContent = f(x);
+      if (k < 1) animScore = requestAnimationFrame(pas);
+    })(t0);
   }
 
   /* ---------- calcul et affichage ---------- */
@@ -172,61 +251,86 @@
     R.epreuves.forEach(function (ep) { d.epreuves[ep.id] = C.lireNote(etat.epreuves[ep.id]); });
     return d;
   }
-
   function nomDe(liste, id) {
     for (var i = 0; i < liste.length; i++) if (liste[i].id === id) return liste[i].nom;
     return id;
   }
+  function pluriel(n, mot) { return n + " " + mot + (n > 1 ? "s" : ""); }
 
   function maj() {
     sauver();
     var res = C.calculer(R, donnees());
     window.__dnbResultat = res;
-
-    // état de saisie du contrôle continu
     var cc = res.cc, nAttendu = cc.n + cc.manquantes.length;
+
+    // progression « quête »
+    $("q-2").textContent = cc.n + "/" + nAttendu;
+    $("qb-2").style.width = (nAttendu ? cc.n / nAttendu * 100 : 0) + "%";
+    $("q-2").closest("li").classList.toggle("fini", cc.n === nAttendu && nAttendu > 0);
+    var nSaisies = res.epreuves.filter(function (e) { return e.source === "saisie"; }).length;
+    $("q-3").textContent = nSaisies ? nSaisies + "/" + res.epreuves.length : "estimées";
+    $("qb-3").style.width = (nSaisies / res.epreuves.length * 100) + "%";
+    $("q-3").closest("li").classList.toggle("fini", nSaisies === res.epreuves.length);
+    $("q-1").closest("li").classList.add("fini");
+
     $("etat-cc").textContent = cc.n
-      ? cc.n + " matière" + (cc.n > 1 ? "s" : "") + " sur " + nAttendu + " saisie" + (cc.n > 1 ? "s" : "") +
-        (cc.manquantes.length ? " · les matières vides ne sont pas comptées" : " ✓")
+      ? pluriel(cc.n, "matière") + " sur " + nAttendu + (cc.manquantes.length ? " · les matières vides ne comptent pas" : " · complet ✓")
       : "";
 
-    // estimations grisées dans les champs d'épreuves
+    // estimations grisées dans les épreuves
     res.epreuves.forEach(function (e) {
       var inp = $("e-" + e.id);
       if (!inp) return;
+      var t = inp.closest(".tuile");
       inp.placeholder = e.estimation !== null ? f(e.estimation, 1) : "";
-      var lab = inp.closest(".note").querySelector("label");
-      var t = lab.querySelector(".tag.est, .tag.ok");
-      if (t) t.remove();
-      if (e.source) lab.appendChild(el("span", { "class": "tag " + (e.source === "saisie" ? "ok" : "est"), text: e.source === "saisie" ? "ta note" : "estimée" }));
+      t.classList.toggle("estimee", e.source === "estimee");
+      if (e.source === "estimee") t.style.setProperty("--v", e.note / 20);
+      var tags = t.querySelector(".tags");
+      var old = tags.querySelector(".tag.est, .tag.ok");
+      if (old) old.remove();
+      if (e.source) tags.appendChild(el("span", { "class": "tag " + (e.source === "saisie" ? "ok" : "est"), text: e.source === "saisie" ? "ta note" : "estimée" }));
     });
 
     var vide = res.finale === null;
-    $("res-vide").hidden = !vide;
     $("res-plein").hidden = vide;
     $("barre-mobile").hidden = vide;
-    if (vide) return;
+    afficherScore(res.finale);
+    majJauge(res.finale);
+
+    var m = $("mention");
+    if (vide) {
+      m.setAttribute("data-p", "vide");
+      $("mention-txt").textContent = "Saisis tes moyennes";
+      $("fiabilite").textContent = "Ta note apparaît dès la première moyenne.";
+      dernierPalier = null;
+      return;
+    }
 
     var p = res.palier;
-    $("score").textContent = f(res.finale);
-    $("mention").textContent = p.nom;
-    $("mention").setAttribute("data-p", p.id);
-    $("barre-score").textContent = f(res.finale);
+    m.setAttribute("data-p", p.id);
+    $("mention-txt").textContent = p.nom;
     $("barre-mention").textContent = p.court;
+    var rang = R.paliers.indexOf(p);
+    if (dernierPalier !== null && rang > dernierPalier) {
+      m.classList.remove("pop"); void m.offsetWidth; m.classList.add("pop");
+      if (p.id !== "non") confettis(p.id === "fel");
+    }
+    dernierPalier = rang;
 
     var fi = [];
-    if (cc.manquantes.length) fi.push(cc.manquantes.length + " moyenne" + (cc.manquantes.length > 1 ? "s" : "") + " manquante" + (cc.manquantes.length > 1 ? "s" : ""));
-    if (res.nbEstimees) fi.push(res.nbEstimees + " épreuve" + (res.nbEstimees > 1 ? "s" : "") + " estimée" + (res.nbEstimees > 1 ? "s" : "") + " d'après tes moyennes");
-    $("fiabilite").textContent = fi.length ? "Estimation : " + fi.join(", ") + "." : "Calcul fait avec toutes tes notes.";
+    if (cc.manquantes.length) fi.push(pluriel(cc.manquantes.length, "moyenne") + " manquante" + (cc.manquantes.length > 1 ? "s" : ""));
+    if (res.nbEstimees) fi.push(pluriel(res.nbEstimees, "épreuve") + " estimée" + (res.nbEstimees > 1 ? "s" : ""));
+    $("fiabilite").textContent = fi.length ? "Estimation · " + fi.join(" · ") : "Calcul fait avec toutes tes notes";
 
-    $("echelle-rempli").style.width = Math.min(100, res.finale / 20 * 100) + "%";
     var suiv = C.palierSuivant(R, res.finale);
     $("prochain").innerHTML = suiv
-      ? "Il te manque <strong>" + f(suiv.min - res.finale) + " point" + (suiv.min - res.finale >= 2 ? "s" : "") + "</strong> sur ta moyenne finale pour : " + suiv.court + "."
-      : "Tu es au plus haut niveau. Bravo !";
+      ? "Encore <strong>+" + f(suiv.min - res.finale) + "</strong> sur ta moyenne finale pour débloquer <strong>" + suiv.court + "</strong>"
+      : "Niveau maximum atteint. Félicitations !";
 
     $("v-cc").textContent = f(cc.valeur);
     $("v-ep").textContent = f(res.moyEpreuves);
+    $("b-cc").style.width = (cc.valeur / 20 * 100) + "%";
+    $("b-ep").style.width = (res.moyEpreuves / 20 * 100) + "%";
 
     detail(res);
     etSi(res);
@@ -242,7 +346,7 @@
     h += " ÷ " + cc.n + " = <strong>" + f(cc.valeur) + "</strong>";
     if (cc.bonus > 0 && cc.valeur >= 20) h += " (plafonné à 20)";
     h += "</div>";
-    if (cc.bonus > 0) h += "<p class='aide'>Le bonus = les points au-dessus de 10 de ta meilleure moyenne facultative, ajoutés à la somme.</p>";
+    if (cc.bonus > 0) h += "<p class='aide'>Bonus = les points au-dessus de 10 de ta meilleure option, ajoutés à la somme.</p>";
 
     h += "<p style='margin-top:12px'><strong>2. Épreuves</strong> : moyenne avec coefficients.</p><table><thead><tr><th>Épreuve</th><th class='n'>Note</th><th class='n'>Coef</th><th class='n'>Points</th></tr></thead><tbody>";
     res.epreuves.forEach(function (e) {
@@ -250,58 +354,90 @@
     });
     var pts = res.epreuves.reduce(function (a, e) { return a + (e.note === null ? 0 : e.note * e.coef); }, 0);
     h += "</tbody></table><div class='formule'>" + f(pts) + " ÷ " + String(res.coefTotal).replace(".", ",") + " = <strong>" + f(res.moyEpreuves) + "</strong></div>";
-
     h += "<p style='margin-top:12px'><strong>3. Note finale</strong></p><div class='formule'>" +
       f(cc.valeur) + " × 0,4 + " + f(res.moyEpreuves) + " × 0,6 = <strong>" + f(res.finale) + "</strong></div>";
-    h += "<p class='aide'>Admis à partir de 10. Mentions : Assez bien 12, Bien 14, Très bien 16, félicitations du jury 18.</p>";
+    h += "<p class='aide'>Admis dès 10. Assez bien 12, Bien 14, Très bien 16, félicitations du jury 18.</p>";
     $("detail-calcul").innerHTML = h;
   }
 
-  function construireEchelle() {
-    var box = $("echelle-marques");
+  /* ---------- « Et si ? » ---------- */
+  function construireCible() {
+    var box = $("cible");
     box.innerHTML = "";
     R.paliers.slice(1).forEach(function (p) {
-      var s = el("span", { text: String(p.min) });
-      s.style.left = (p.min / 20 * 100) + "%";
-      box.appendChild(s);
+      var b = el("button", { type: "button", role: "radio", "aria-checked": "false", "data-min": p.min, text: p.court });
+      b.addEventListener("click", function () { etat.cible = String(p.min); maj(); });
+      box.appendChild(b);
+    });
+    box.addEventListener("keydown", function (e) {
+      if (["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].indexOf(e.key) < 0) return;
+      e.preventDefault();
+      var bs = [].slice.call(box.querySelectorAll("button"));
+      var i = bs.indexOf(document.activeElement);
+      var j = (i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1) + bs.length) % bs.length;
+      bs[j].click(); bs[j].focus();
     });
   }
 
-  function construireCible() {
-    var sel = $("cible");
-    R.paliers.slice(1).forEach(function (p) { sel.appendChild(el("option", { value: p.min, text: p.court + " (" + p.min + "/20)" })); });
-    if (etat.cible) sel.value = etat.cible;
-    sel.addEventListener("change", function () { etat.cible = sel.value; maj(); });
-  }
-
   function etSi(res) {
-    // Tant que l'élève n'a rien choisi, on vise le palier suivant
-    if (!etat.cible) {
-      var s = C.palierSuivant(R, res.finale) || R.paliers[R.paliers.length - 1];
-      $("cible").value = String(s.min);
-    }
-    var cible = parseFloat($("cible").value);
+    var cible = etat.cible ? parseFloat(etat.cible) : (C.palierSuivant(R, res.finale) || R.paliers[R.paliers.length - 1]).min;
+    document.querySelectorAll("#cible button").forEach(function (b) {
+      var on = +b.dataset.min === cible;
+      b.setAttribute("aria-checked", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+      b.classList.toggle("acquis", res.finale + 1e-9 >= +b.dataset.min);
+    });
     var r = C.etSi(R, res, cible);
     var box = $("etsi-res");
     if (!r) { box.innerHTML = ""; return; }
     var h = "";
-    if (r.besoinMoy <= 0) h = "<p class='phrase acq'>C'est déjà acquis grâce à ton contrôle continu, même avec 0 aux épreuves.</p>";
+    if (r.besoinMoy <= 0) h = "<p class='phrase acq'>Déjà acquis grâce à ton contrôle continu, même avec 0 aux épreuves.</p>";
     else if (r.besoinMoy > 20) h = "<p class='phrase imp'>Hors d'atteinte : il faudrait plus de 20 de moyenne aux épreuves.</p>";
-    else if (r.besoinMoy <= res.moyEpreuves + 1e-9) h = "<p class='phrase acq'>Déjà atteint avec ton estimation. Il te suffit de <strong>" + f(r.besoinMoy) + "/20</strong> de moyenne aux épreuves (tu en as " + f(res.moyEpreuves) + ").</p>";
+    else if (r.besoinMoy <= res.moyEpreuves + 1e-9) h = "<p class='phrase acq'>Déjà atteint. Il te suffit de <strong>" + f(r.besoinMoy) + "</strong> de moyenne aux épreuves (tu en as " + f(res.moyEpreuves) + ").</p>";
     else {
       h = "<p class='phrase'>Il te faut <strong>" + f(r.besoinMoy) + "/20</strong> de moyenne aux épreuves.</p>";
-      h += "<p class='aide'>Ou, en ne changeant qu'une seule épreuve :</p><ul>";
+      h += "<p class='aide'>Ou, en améliorant une seule épreuve :</p><ul>";
       r.parEpreuve.forEach(function (e) {
         if (e.besoin === null) return;
         var txt, cls = "";
         if (e.besoin <= e.actuelle + 1e-9) { txt = "déjà bon"; cls = "acq"; }
         else if (e.besoin > 20) { txt = "impossible seule"; cls = "imp"; }
         else txt = f(e.besoin, 1) + "/20";
-        h += "<li><span>" + e.nom + "</span><span class='" + cls + "'>" + txt + "</span></li>";
+        var p = pastille(e.id).outerHTML;
+        h += "<li>" + p + "<span>" + e.nom + "</span><span class='v " + cls + "'>" + txt + "</span></li>";
       });
       h += "</ul>";
     }
     box.innerHTML = h;
+  }
+
+  /* ---------- confettis (désactivés si animations réduites) ---------- */
+  function confettis(or) {
+    if (reduit) return;
+    var cv = el("canvas", { "class": "confettis", "aria-hidden": "true" });
+    document.body.appendChild(cv);
+    var dpr = window.devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    var ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+    var cols = or ? ["#FFC83D", "#FFE27A", "#FFFFFF", "#FF4FD8"] : ["#3BE8FF", "#8B6CFF", "#FF4FD8", "#3DF5A6", "#FFC83D"];
+    var src = $("mention").getBoundingClientRect();
+    var ox = src.left + src.width / 2, oy = src.top + src.height / 2;
+    var parts = [];
+    for (var i = 0; i < (or ? 180 : 110); i++) {
+      var a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 8;
+      parts.push({ x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 6, r: 4 + Math.random() * 5, c: cols[i % cols.length], rot: Math.random() * 6, vr: (Math.random() - .5) * .4 });
+    }
+    var t0 = performance.now();
+    (function pas(t) {
+      var k = (t - t0) / 1800;
+      ctx.clearRect(0, 0, W, H);
+      parts.forEach(function (p) {
+        p.vy += 0.28; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - k); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); ctx.restore();
+      });
+      if (k < 1) requestAnimationFrame(pas); else cv.remove();
+    })(t0);
   }
 
   /* ---------- boutons ---------- */
@@ -309,9 +445,11 @@
     if (!confirm("Effacer toutes les notes de cette simulation ?")) return;
     etat = etatVide();
     try { localStorage.removeItem(CLE); } catch (e) { /* rien */ }
-    ["liste-facultatifs", "liste-dispenses", "liste-epreuves", "liste-sciences", "cible"].forEach(function (id) { $(id).innerHTML = ""; });
-    var sel = $("section"); sel.innerHTML = "<option value='non'>Aucune</option>";
+    ["liste-facultatifs", "liste-dispenses", "liste-epreuves", "liste-sciences"].forEach(function (id) { $(id).innerHTML = ""; });
+    $("section").innerHTML = "<option value='non'>Aucune</option>";
+    scoreAffiche = null; dernierPalier = null;
     init();
+    window.scrollTo(0, 0);
   });
   $("btn-imprimer").addEventListener("click", function () { window.print(); });
   window.addEventListener("beforeprint", function () {
@@ -324,10 +462,13 @@
   /* ---------- onglets ---------- */
   function montrerVue() {
     var v = location.hash === "#classe" ? "classe" : "eleve";
+    document.body.setAttribute("data-vue", v);
     document.querySelectorAll(".vue").forEach(function (s) { s.hidden = s.id !== v; });
     document.querySelectorAll(".tabs a").forEach(function (a) {
       if (a.dataset.tab === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
+    var meta = document.querySelector("meta[name=theme-color]");
+    if (meta) meta.content = v === "classe" ? "#F3F5FA" : "#0B0E27";
   }
   window.addEventListener("hashchange", function () {
     if (location.hash === "#classe" || location.hash === "#eleve" || location.hash === "") { montrerVue(); window.scrollTo(0, 0); }
@@ -340,9 +481,16 @@
     construireMoyFacultatifs();
     construireEpreuves();
     construireCible();
-    construireEchelle();
+    construireJauge();
     maj();
   }
+  // Sur téléphone, la barre fixe s'efface quand la carte résultat est visible
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (es) {
+      $("barre-mobile").classList.toggle("cachee", es[0].isIntersecting);
+    }, { threshold: 0.15 }).observe($("resultat"));
+  }
+
   montrerVue();
   init();
 })();
