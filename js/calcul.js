@@ -134,7 +134,26 @@ var CalculDNB = (function () {
       var besoin = (besoinMoy * res.coefTotal - autres) / e.coef;
       return { id: e.id, nom: e.nom, coef: e.coef, actuelle: e.note, besoin: besoin };
     });
-    return { cible: cible, besoinMoy: besoinMoy, parEpreuve: parEpreuve };
+    // « Un peu partout » : même nombre de points gagnés dans chaque épreuve (plafonné à 20)
+    var notees = res.epreuves.filter(function (e) { return e.note !== null; });
+    var sc = notees.reduce(function (a, e) { return a + e.coef; }, 0);
+    function moyAvec(g) {
+      return notees.reduce(function (a, e) { return a + e.coef * Math.min(20, e.note + g); }, 0) / sc;
+    }
+    var partout = null;
+    if (sc && besoinMoy > res.moyEpreuves && moyAvec(20) >= besoinMoy - 1e-9) {
+      var lo = 0, hi = 20;
+      for (var i = 0; i < 50; i++) { var mid = (lo + hi) / 2; if (moyAvec(mid) >= besoinMoy) hi = mid; else lo = mid; }
+      partout = hi;
+    }
+    return {
+      cible: cible,
+      besoinMoy: besoinMoy,
+      parEpreuve: parEpreuve,
+      partout: partout,
+      manqueFinale: cible - res.finale,
+      maxFinale: R.poidsControleContinu * res.cc.valeur + R.poidsEpreuves * 20
+    };
   }
 
   function format(x, dec) {

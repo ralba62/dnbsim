@@ -11,7 +11,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/space-grotesk-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=8">
 <script>
   /* Thème choisi par l'élève (sinon celui de l'appareil), appliqué avant l'affichage */
   (function () {
@@ -55,6 +55,7 @@
     <p class="kicker">Brevet · session <span data-session>2026</span></p>
     <h1 id="t-eleve">Ton brevet, <span class="grad">en direct</span>.</h1>
     <p class="hero-sous">Entre tes moyennes : ta note se recalcule à chaque chiffre. Vise la mention suivante et découvre ce qu'il te faut pour l'atteindre.</p>
+    <p class="hero-avert">Simulation à titre indicatif, pas un résultat officiel.</p>
     <ol class="quete" aria-label="Ta progression">
       <li><a href="#niv-1"><span class="q-num">1</span><span class="q-txt">Profil</span><span class="q-etat" id="q-1">prêt</span></a></li>
       <li><a href="#niv-2"><span class="q-num">2</span><span class="q-txt">Moyennes</span><span class="q-etat" id="q-2">0/12</span></a><i class="q-barre"><i id="qb-2"></i></i></li>
@@ -208,6 +209,7 @@
 
           <div class="etsi">
             <h3 id="t-etsi">Et si je visais…</h3>
+            <p class="etsi-leg">Choisis un objectif. <span>✓</span> = déjà atteint.</p>
             <div class="pilules" id="cible" role="radiogroup" aria-labelledby="t-etsi"></div>
             <div id="etsi-res" aria-live="polite"></div>
           </div>
@@ -222,7 +224,8 @@
           <button type="button" class="btn" id="btn-imprimer"><span data-icone="imprimer"></span>Imprimer / PDF</button>
           <button type="button" class="btn btn-sec" id="btn-reset"><span data-icone="reinit"></span>Tout réinitialiser</button>
         </div>
-        <p class="sauve">Tes notes restent sur cet appareil. <span class="avert-court">Estimation pédagogique : seul le jury décide, et l'académie peut harmoniser les moyennes.</span></p>
+        <p class="avert" role="note"><strong>Outil de simulation, à titre indicatif.</strong> Ces résultats ne sont pas officiels et n'ont aucune valeur d'engagement : seul le jury du brevet décide, et l'académie peut harmoniser les notes.</p>
+        <p class="sauve">Tes notes restent sur cet appareil.</p>
       </div>
     </aside>
   </div>
@@ -240,6 +243,7 @@
   <div class="classe-tete">
     <h1 id="t-classe">Mode classe</h1>
     <p class="lead">Estimez le résultat de toute une classe à partir d'un export de moyennes annuelles (Pronote, tableur). <strong>Le fichier est lu uniquement sur votre ordinateur</strong> : rien n'est envoyé sur Internet, rien n'est conservé après fermeture de la page.</p>
+    <p class="avert" role="note"><strong>Outil de simulation, à titre indicatif.</strong> Les résultats ne sont pas officiels : seul le jury du brevet décide, et l'académie peut harmoniser les notes.</p>
   </div>
 
   <section class="carte" aria-labelledby="t-import">
@@ -292,19 +296,20 @@
 </main>
 
 <footer class="pied">
+  <p class="pied-avert"><strong>DNBsim est un outil de simulation pédagogique.</strong> Ses résultats sont donnés à titre indicatif et ne peuvent pas être considérés comme officiels.</p>
   <p><strong>Collège Jean Jaurès — Aire-sur-la-Lys</strong> · Créé par R. Alba, professeur de technologie</p>
   <p>Règles officielles : <a href="https://eduscol.education.gouv.fr/5604/modalites-d-attribution-du-diplome-national-du-brevet" target="_blank" rel="noopener">Éduscol</a> · <a href="https://www.education.gouv.fr/bo/2025/Hebdo33/MENE2515977N" target="_blank" rel="noopener">note de service du 2 septembre 2025</a></p>
   <details class="legal">
     <summary>Données personnelles et mentions légales</summary>
-    <p><strong>Données personnelles.</strong> DNBsim ne collecte aucune donnée : pas de compte, pas de statistiques, pas de cookie, aucune ressource chargée depuis un autre site. Les notes saisies dans « Mon estimation » sont enregistrées uniquement dans le navigateur de cet appareil (stockage local) ; le bouton « Recommencer » les efface. En mode classe, le fichier est lu dans le navigateur et n'est ni envoyé ni conservé.</p>
+    <p><strong>Données personnelles.</strong> DNBsim ne collecte aucune donnée : pas de compte, pas de statistiques, pas de cookie, aucune ressource chargée depuis un autre site. Les notes saisies dans « Mon estimation » sont enregistrées uniquement dans le navigateur de cet appareil (stockage local) ; le bouton « Tout réinitialiser » les efface. En mode classe, le fichier est lu dans le navigateur et n'est ni envoyé ni conservé.</p>
     <p><strong>Éditeur.</strong> R. Alba, professeur au collège Jean Jaurès d'Aire-sur-la-Lys. Outil pédagogique gratuit, sans valeur officielle. <strong>Hébergement :</strong> GitHub Pages (GitHub Inc.). <strong>Polices :</strong> Space Grotesk et Atkinson Hyperlegible, sous licence SIL Open Font License, hébergées sur ce site.</p>
   </details>
 </footer>
 
-<script src="js/regles-dnb.js?v=6"></script>
-<script src="js/apparence.js?v=6"></script>
-<script src="js/calcul.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
-<script src="js/classe.js?v=6"></script>
+<script src="js/regles-dnb.js?v=8"></script>
+<script src="js/apparence.js?v=8"></script>
+<script src="js/calcul.js?v=8"></script>
+<script src="js/app.js?v=8"></script>
+<script src="js/classe.js?v=8"></script>
 </body>
 </html>

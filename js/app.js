@@ -398,24 +398,43 @@
     });
     var r = C.etSi(R, res, cible);
     var box = $("etsi-res");
-    if (!r) { box.innerHTML = ""; return; }
+    if (!r || res.finale === null) { box.innerHTML = ""; return; }
+    var pal = R.paliers.filter(function (p) { return p.min === cible; })[0];
+    var nomCible = pal.id === "admis" ? "être admis(e)" : pal.id === "fel" ? "les félicitations" : "la mention " + pal.court;
     var h = "";
-    if (r.besoinMoy <= 0) h = "<p class='phrase acq'>Déjà acquis grâce à ton contrôle continu, même avec 0 aux épreuves.</p>";
-    else if (r.besoinMoy > 20) h = "<p class='phrase imp'>Hors d'atteinte : il faudrait plus de 20 de moyenne aux épreuves.</p>";
-    else if (r.besoinMoy <= res.moyEpreuves + 1e-9) h = "<p class='phrase acq'>Déjà atteint. Il te suffit de <strong>" + f(r.besoinMoy) + "</strong> de moyenne aux épreuves (tu en as " + f(res.moyEpreuves) + ").</p>";
-    else {
-      h = "<p class='phrase'>Il te faut <strong>" + f(r.besoinMoy) + "/20</strong> de moyenne aux épreuves.</p>";
-      h += "<p class='aide'>Ou, en améliorant une seule épreuve :</p><ul>";
-      r.parEpreuve.forEach(function (e) {
-        if (e.besoin === null) return;
-        var txt, cls = "";
-        if (e.besoin <= e.actuelle + 1e-9) { txt = "déjà bon"; cls = "acq"; }
-        else if (e.besoin > 20) { txt = "impossible seule"; cls = "imp"; }
-        else txt = f(e.besoin, 1) + "/20";
-        var p = pastille(e.id).outerHTML;
-        h += "<li>" + p + "<span>" + e.nom + "</span><span class='v " + cls + "'>" + txt + "</span></li>";
-      });
-      h += "</ul>";
+    var c1 = function (x) { return Math.ceil(x * 10 - 1e-9) / 10; };
+    var pts = function (x) { return f(x, 1) + (x >= 2 ? " points" : " point"); };
+    var dejaTxt = pal.id === "admis" ? "tu es admis(e)" : "tu as " + nomCible;
+
+    if (r.besoinMoy <= res.moyEpreuves + 1e-9) {
+      // Cible déjà atteinte
+      h += "<div class='etsi-bilan ok'><span class='etsi-ico'>✓</span><div><b>Objectif déjà atteint</b><span>Avec " + f(res.finale) + "/20, " + dejaTxt + ".</span></div></div>";
+      if (r.besoinMoy <= 0) h += "<p class='etsi-p'>Ton contrôle continu suffit : c'est acquis même avec 0 aux épreuves.</p>";
+      else h += "<p class='etsi-p'>Ta marge : tu l'aurais encore avec seulement <strong>" + f(c1(r.besoinMoy), 1) + "/20</strong> de moyenne aux épreuves (tu es à " + f(res.moyEpreuves, 1) + ").</p>";
+    } else if (r.besoinMoy > 20 + 1e-9) {
+      // Hors d'atteinte
+      h += "<div class='etsi-bilan non'><span class='etsi-ico'>✕</span><div><b>Hors d'atteinte</b><span>Même avec 20/20 à toutes les épreuves, ta note finale plafonnerait à " + f(r.maxFinale) + "/20.</span></div></div>";
+      h += "<p class='etsi-p'>Ton contrôle continu (" + f(res.cc.valeur) + "/20) pèse 40 % : vise plutôt une mention plus basse.</p>";
+    } else {
+      // Atteignable : combien manque-t-il, et comment
+      h += "<div class='etsi-bilan'><span class='etsi-gros'>+" + f(r.manqueFinale) + "</span><div><b>" + (r.manqueFinale >= 2 ? "points" : "point") + " à gagner sur ta note finale</b><span>" + f(res.finale) + " aujourd'hui → " + f(cible, 0) + " pour " + nomCible + "</span></div></div>";
+      var pa = Math.max(0, Math.min(100, res.moyEpreuves * 5)), pb = Math.min(100, r.besoinMoy * 5);
+      h += "<div class='etsi-barre' aria-hidden='true'><i class='a' style='width:" + pa + "%'></i><i class='b' style='left:" + pa + "%;width:" + (pb - pa) + "%'></i></div>";
+      h += "<p class='etsi-p'>Ta moyenne aux épreuves" + (res.nbEstimees ? " (estimée)" : "") + " : <strong>" + f(res.moyEpreuves, 1) + "</strong> → il te faut <strong>" + f(c1(r.besoinMoy), 1) + "/20</strong>.</p>";
+      h += "<p class='etsi-q'>Comment y arriver ?</p><ol class='etsi-voies'>";
+      if (r.partout !== null) h += "<li><b>Un peu partout</b><span>+" + pts(c1(r.partout)) + " dans chaque épreuve</span></li>";
+      var seules = r.parEpreuve.filter(function (e) { return e.besoin !== null && e.besoin > e.actuelle + 1e-9 && e.besoin <= 20 + 1e-9; });
+      if (seules.length) {
+        h += "<li><b>Ou sur une seule épreuve</b><ul>";
+        seules.forEach(function (e) {
+          var src = res.epreuves.filter(function (x) { return x.id === e.id; })[0];
+          h += "<li>" + pastille(e.id).outerHTML + "<span>" + e.nom + "</span><span class='v'>" + f(e.actuelle, 1) + (src.source === "estimee" ? "<small> est.</small>" : "") + " → <strong>" + f(c1(e.besoin), 1) + "</strong></span></li>";
+        });
+        h += "</ul></li>";
+      } else {
+        h += "<li><b>Une seule épreuve ne suffit pas</b><span>il faudra progresser dans plusieurs.</span></li>";
+      }
+      h += "</ol>";
     }
     box.innerHTML = h;
   }

@@ -294,14 +294,38 @@ select option{background:var(--bg-2); color:var(--ink)}
 .pilules button[aria-checked="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
 .pilules button.acquis::after{content:" ✓"; color:var(--green)}
 .pilules button[aria-checked="true"].acquis::after{color:#0A7A4B}
-.etsi ul{list-style:none; padding:0; margin:8px 0 0; font-size:15px}
-.etsi li{display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px solid var(--line)}
-.etsi li .pastille{width:28px; height:28px; border-radius:9px; box-shadow:none}
-.etsi li .pastille .ico{width:16px; height:16px}
-.etsi li .v{margin-left:auto; font-family:var(--f-display); font-weight:700}
-.etsi .imp{color:var(--red)} .etsi .acq{color:var(--green)}
-.etsi .phrase{font-size:15.5px; margin:10px 0 0}
-.etsi .phrase strong{font-family:var(--f-display); color:var(--cyan); font-size:18px}
+.etsi-leg{font-size:13.5px; color:var(--muted); margin:-4px 0 8px}
+.etsi-leg span{color:var(--green); font-weight:700}
+.etsi-bilan{display:flex; align-items:center; gap:12px; margin-top:12px; padding:12px 14px; border-radius:14px; background:var(--surface-2); border:1px solid var(--line-2)}
+.etsi-bilan div{display:flex; flex-direction:column; gap:2px; font-size:14.5px; line-height:1.35}
+.etsi-bilan b{font-size:15.5px}
+.etsi-bilan span{color:var(--muted)}
+.etsi-gros{font-family:var(--f-display); font-weight:700; font-size:30px; color:var(--cyan); line-height:1; flex:none}
+.etsi-ico{flex:none; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:18px}
+.etsi-bilan.ok{border-color:color-mix(in srgb,var(--green) 45%,transparent)}
+.etsi-bilan.ok .etsi-ico{background:color-mix(in srgb,var(--green) 20%,transparent); color:var(--green)}
+.etsi-bilan.non{border-color:color-mix(in srgb,var(--red) 45%,transparent)}
+.etsi-bilan.non .etsi-ico{background:color-mix(in srgb,var(--red) 20%,transparent); color:var(--red)}
+.etsi-barre{position:relative; height:8px; border-radius:8px; background:var(--line); margin:12px 0 6px; overflow:hidden}
+.etsi-barre i{position:absolute; top:0; bottom:0; left:0; border-radius:8px}
+.etsi-barre .a{background:var(--cyan)}
+.etsi-barre .b{background:repeating-linear-gradient(45deg,var(--violet),var(--violet) 4px,transparent 4px,transparent 8px); border-radius:0 8px 8px 0}
+.etsi-p{font-size:14.5px; margin:8px 0 0; line-height:1.45}
+.etsi-p strong{font-family:var(--f-display); color:var(--cyan)}
+.etsi-q{font-weight:700; margin:14px 0 4px; font-size:15px}
+.etsi-voies{list-style:none; padding:0; margin:0; counter-reset:voie}
+.etsi-voies>li{position:relative; padding:6px 0 6px 30px; font-size:14.5px}
+.etsi-voies>li::before{counter-increment:voie; content:counter(voie); position:absolute; left:0; top:6px; width:21px; height:21px; border-radius:50%; background:var(--surface-2); border:1px solid var(--line-2); font-size:12px; font-weight:700; display:grid; place-items:center}
+.etsi-voies>li>b{display:block}
+.etsi-voies>li>span{color:var(--muted)}
+.etsi-voies ul{list-style:none; padding:0; margin:6px 0 0}
+.etsi-voies ul li{display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px solid var(--line)}
+.etsi-voies ul li:last-child{border-bottom:0}
+.etsi-voies .pastille{width:26px; height:26px; border-radius:8px; box-shadow:none}
+.etsi-voies .pastille .ico{width:15px; height:15px}
+.etsi-voies .v{margin-left:auto; font-family:var(--f-display); white-space:nowrap; color:var(--muted)}
+.etsi-voies .v strong{color:var(--ink)}
+.etsi-voies .v small{font-size:11px}
 
 details{margin:12px 0}
 summary{cursor:pointer; font-weight:700; color:var(--accent)}
@@ -317,7 +341,11 @@ summary{cursor:pointer; font-weight:700; color:var(--accent)}
 html body[data-vue="classe"] .btn{background:var(--accent); color:#fff; box-shadow:none}
 html body[data-vue="classe"] .btn-sec{background:#fff; color:var(--accent); border:1px solid var(--line-2)}
 .sauve{font-size:12.5px; color:var(--dim); margin:10px 0 0}
-.avert-court{display:block; margin-top:3px}
+.avert{margin:14px 0 0; padding:10px 12px 10px 38px; position:relative; border-radius:12px; font-size:13.5px; line-height:1.45; color:var(--muted); background:color-mix(in srgb,var(--gold) 10%,transparent); border:1px solid color-mix(in srgb,var(--gold) 40%,transparent)}
+.avert::before{content:"i"; position:absolute; left:11px; top:10px; width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font:700 12px/1 var(--f-display); color:var(--bg); background:var(--gold)}
+.avert strong{color:var(--ink)}
+.hero-avert{margin:8px 0 0; font-size:14px; color:var(--gold); font-weight:700}
+.pied-avert{font-size:14px}
 
 /* barre mobile */
 .barre-mobile{display:none}
