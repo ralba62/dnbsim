@@ -39,9 +39,15 @@
   function couleur(id) { return (A[id] || A.section).couleur; }
   function abrev(id) { return (A[id] || { abrev: "?" }).abrev; }
   function pastille(id) {
-    var p = el("span", { "class": "pastille", "aria-hidden": "true", text: abrev(id) });
+    var p = el("span", { "class": "pastille", "aria-hidden": "true" });
+    p.innerHTML = A[id] && A[id].icone ? svgIcone(A[id].icone) : abrev(id);
     p.style.setProperty("--c", couleur(id));
     return p;
+  }
+  function remplirIcones(racine) {
+    (racine || document).querySelectorAll("[data-icone]").forEach(function (n) {
+      if (!n.firstChild) n.innerHTML = svgIcone(ICONES[n.dataset.icone] || "");
+    });
   }
 
   /* Puce à cocher (case à cocher native, stylée) */
@@ -213,6 +219,7 @@
     var d = (LONG_ARC * frac).toFixed(1) + " 1000";
     $("arc").style.strokeDasharray = d;
     $("arc-halo").style.strokeDasharray = d;
+    $("arc").style.opacity = $("arc-halo").style.opacity = frac > 0 ? "" : "0";
     document.querySelectorAll("#jauge-points [data-min]").forEach(function (n) {
       n.classList.toggle("on", note !== null && note + 1e-9 >= +n.dataset.min);
     });
@@ -300,6 +307,7 @@
     var m = $("mention");
     if (vide) {
       m.setAttribute("data-p", "vide");
+      $("mention-ico").innerHTML = svgIcone(ICONES.vide);
       $("mention-txt").textContent = "Saisis tes moyennes";
       $("fiabilite").textContent = "Ta note apparaît dès la première moyenne.";
       dernierPalier = null;
@@ -308,6 +316,7 @@
 
     var p = res.palier;
     m.setAttribute("data-p", p.id);
+    $("mention-ico").innerHTML = svgIcone(ICONES[{ non: "non", admis: "admis", fel: "couronne" }[p.id] || "etoile"]);
     $("mention-txt").textContent = p.nom;
     $("barre-mention").textContent = p.court;
     var rang = R.paliers.indexOf(p);
@@ -442,9 +451,12 @@
 
   /* ---------- boutons ---------- */
   $("btn-reset").addEventListener("click", function () {
-    if (!confirm("Effacer toutes les notes de cette simulation ?")) return;
+    if (!confirm("Tout réinitialiser ? Tes moyennes, tes notes d'épreuves, tes options et le choix du thème seront effacés de cet appareil.")) return;
     etat = etatVide();
-    try { localStorage.removeItem(CLE); } catch (e) { /* rien */ }
+    try {
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf("dnbsim") === 0) localStorage.removeItem(k); });
+    } catch (e) { /* rien */ }
+    appliquerTheme(themeAppareil(), false);
     ["liste-facultatifs", "liste-dispenses", "liste-epreuves", "liste-sciences"].forEach(function (id) { $(id).innerHTML = ""; });
     $("section").innerHTML = "<option value='non'>Aucune</option>";
     scoreAffiche = null; dernierPalier = null;
@@ -459,6 +471,34 @@
     document.querySelectorAll(".vue:not([hidden]) details").forEach(function (d) { d.open = d.dataset.ouvert === "1"; });
   });
 
+  /* ---------- thème clair / sombre ---------- */
+  var CLE_THEME = "dnbsim-theme";
+  function themeAppareil() {
+    return window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "clair" : "sombre";
+  }
+  function appliquerTheme(t, memoriser) {
+    document.documentElement.setAttribute("data-theme", t);
+    var b = $("btn-theme");
+    b.setAttribute("aria-pressed", t === "clair" ? "true" : "false");
+    var txt = t === "clair" ? "Passer en mode sombre" : "Passer en mode clair";
+    $("theme-txt").textContent = txt;
+    b.title = txt;
+    if (memoriser) { try { localStorage.setItem(CLE_THEME, t); } catch (e) { /* rien */ } }
+    majCouleurBarre();
+  }
+  function majCouleurBarre() {
+    var meta = document.querySelector("meta[name=theme-color]");
+    if (!meta) return;
+    var classe = document.body.getAttribute("data-vue") === "classe";
+    meta.content = classe ? "#F3F5FA" : (document.documentElement.getAttribute("data-theme") === "clair" ? "#F3F4FF" : "#0B0E27");
+  }
+  $("btn-theme").querySelector(".t-soleil").innerHTML = svgIcone(ICONES.soleil);
+  $("btn-theme").querySelector(".t-lune").innerHTML = svgIcone(ICONES.lune);
+  $("btn-theme").addEventListener("click", function () {
+    appliquerTheme(document.documentElement.getAttribute("data-theme") === "clair" ? "sombre" : "clair", true);
+  });
+  appliquerTheme(document.documentElement.getAttribute("data-theme") || themeAppareil(), false);
+
   /* ---------- onglets ---------- */
   function montrerVue() {
     var v = location.hash === "#classe" ? "classe" : "eleve";
@@ -467,8 +507,7 @@
     document.querySelectorAll(".tabs a").forEach(function (a) {
       if (a.dataset.tab === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    var meta = document.querySelector("meta[name=theme-color]");
-    if (meta) meta.content = v === "classe" ? "#F3F5FA" : "#0B0E27";
+    majCouleurBarre();
   }
   window.addEventListener("hashchange", function () {
     if (location.hash === "#classe" || location.hash === "#eleve" || location.hash === "") { montrerVue(); window.scrollTo(0, 0); }
@@ -476,6 +515,7 @@
 
   function init() {
     document.querySelectorAll("[data-session]").forEach(function (s) { s.textContent = R.session; });
+    remplirIcones();
     construireProfil();
     construireMoyennes();
     construireMoyFacultatifs();

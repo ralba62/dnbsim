@@ -154,7 +154,7 @@
     var d = document.createElement("div");
     d.className = "slot" + (tab ? " plein" : "");
     var id = "f-" + Math.random().toString(36).slice(2, 8);
-    d.innerHTML = "<b>" + titre + "</b><span class='etat'>" +
+    d.innerHTML = "<b>" + svgIcone(ICONES.fichier) + titre + "</b><span class='etat'>" +
       (tab ? "✓ " + tab.lignes.length + " élèves · " + echap(tab.fichier) : "Aucun fichier") + "</span>" +
       "<div class='slot-act'><label class='btn" + (tab ? " btn-sec" : "") + "' for='" + id + "'>" + (tab ? "Remplacer" : "Choisir un CSV") + "</label>" +
       "<input type='file' id='" + id + "' accept='.csv,.txt,text/csv' class='sr-only'>" +
@@ -468,6 +468,7 @@
   function toutMettreAJour() {
     construireSlots();
     var a = sources.some(Boolean);
+    $("btn-reset-classe").hidden = !a && !blanc;
     $("bloc-blanc").hidden = !a;
     $("bloc-colonnes").hidden = !a;
     $("bloc-tableau").hidden = !a;
@@ -476,6 +477,15 @@
     calculer();
   }
 
+  $("btn-reset-classe").addEventListener("click", function () {
+    if (!confirm("Tout effacer ? Les fichiers importés et les résultats seront retirés de la page.")) return;
+    sources = [null, null, null, null]; blanc = null; sciencesChoix = []; resultats = [];
+    $("colle").value = "";
+    $("classe-sciences").innerHTML = "";
+    if (masquer) $("btn-noms").click();
+    erreur("");
+    toutMettreAJour();
+  });
   $("btn-colle").addEventListener("click", function () { chargerSource(3, $("colle").value, "tableau collé"); });
   $("btn-export").addEventListener("click", exporter);
   $("btn-imprimer-classe").addEventListener("click", function () { window.print(); });

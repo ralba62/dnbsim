@@ -25,8 +25,45 @@
   color-scheme:dark;
 }
 
+/* ---------- thème clair (au choix de l'élève) ---------- */
+html[data-theme="clair"] body{
+  --bg:#F3F4FF; --bg-2:#FFFFFF;
+  --surface:rgba(255,255,255,.80); --surface-2:#F0F1FB; --surface-3:#E2E5F4;
+  --line:rgba(24,28,70,.10); --line-2:rgba(24,28,70,.18);
+  --ink:#141838; --muted:#545B82; --dim:#858BAE;
+  --cyan:#0790AE; --violet:#6A4BFF; --magenta:#C81E94; --gold:#B87D00; --green:#0B8F58; --red:#D2304F;
+  --accent:#5B3DF0; --accent-ink:#FFFFFF;
+  --arc-1:#19B6D6; --arc-2:#6A4BFF; --arc-3:#E03BB0;
+  --champ:#FFFFFF;
+  --ombre:0 18px 40px -28px rgba(40,40,120,.45);
+  color-scheme:light;
+}
+html[data-theme="clair"] body[data-vue="eleve"]{
+  background:
+    radial-gradient(900px 520px at 8% -8%, rgba(106,75,255,.16), transparent 60%),
+    radial-gradient(700px 480px at 100% 12%, rgba(25,182,214,.14), transparent 60%),
+    radial-gradient(800px 600px at 60% 110%, rgba(224,59,176,.10), transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+}
+html[data-theme="clair"] body[data-vue="eleve"]::before{background-image:linear-gradient(rgba(24,28,70,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(24,28,70,.045) 1px, transparent 1px)}
+html[data-theme="clair"] .btn{background:linear-gradient(135deg,#5B3DF0,#C81E94); color:#fff; box-shadow:0 10px 24px -14px rgba(91,61,240,.9)}
+html[data-theme="clair"] .btn-sec{background:#fff; color:var(--ink); box-shadow:none}
+html[data-theme="clair"] .niv-num{color:#fff; background:linear-gradient(135deg,#5B3DF0,#19B6D6)}
+html[data-theme="clair"] .medailles li.on .med{color:#fff; background:linear-gradient(135deg,#19B6D6,#6A4BFF)}
+html[data-theme="clair"] .medailles li.on[data-p="fel"] .med{color:#3A2600}
+html[data-theme="clair"] .j-point.on{fill:var(--violet); stroke:#fff}
+html[data-theme="clair"] .kicker{color:#0A7F99; border-color:rgba(7,144,174,.35); background:rgba(7,144,174,.08)}
+html[data-theme="clair"] .tag.coef{color:color-mix(in srgb, var(--c) 45%, #1a1a2e)}
+html[data-theme="clair"] .tuile .niveau-note i{box-shadow:none}
+html[data-theme="clair"] .pastille{box-shadow:0 6px 14px -8px var(--c)}
+html[data-theme="clair"] .resultat{background:linear-gradient(180deg, rgba(106,75,255,.09), rgba(255,255,255,.85) 45%)}
+html[data-theme="clair"] .mention[data-p="admis"]{color:#086E86}
+html[data-theme="clair"] .q-barre i,html[data-theme="clair"] .mini i{background:linear-gradient(90deg,#19B6D6,#6A4BFF)}
+html[data-theme="clair"] .logo img{box-shadow:0 0 0 1px var(--line-2), 0 8px 20px -10px rgba(91,61,240,.7)}
+
 /* ---------- thème sobre (mode classe) ---------- */
-body[data-vue="classe"]{
+html body[data-vue="classe"]{
   --bg:#F3F5FA; --bg-2:#F3F5FA;
   --surface:#FFFFFF; --surface-2:#F4F6FB; --surface-3:#E9EDF6;
   --line:#DCE2EE; --line-2:#C7D0E0;
@@ -74,6 +111,15 @@ kbd{font-family:var(--f-display); font-size:.85em; background:var(--surface-2); 
 .logo-txt{font-family:var(--f-display); font-weight:700; font-size:23px; letter-spacing:-.03em}
 .logo-txt span{background:linear-gradient(90deg,var(--cyan),var(--magenta)); -webkit-background-clip:text; background-clip:text; color:transparent}
 body[data-vue="classe"] .logo-txt span{background:none; color:var(--accent)}
+.top-droite{display:flex; align-items:center; gap:8px}
+.theme-btn{position:relative; width:46px; height:46px; flex:none; border-radius:14px; border:1px solid var(--line); background:var(--surface); color:var(--ink); display:grid; place-items:center; overflow:hidden}
+.theme-btn:hover{border-color:var(--line-2)}
+.theme-btn .ico{width:22px; height:22px; grid-area:1/1; transition:transform .4s cubic-bezier(.3,1.4,.5,1), opacity .3s}
+.t-soleil,.t-lune{grid-area:1/1; display:grid}
+html[data-theme="sombre"] .t-soleil .ico{transform:translateY(130%) rotate(90deg); opacity:0}
+html[data-theme="clair"] .t-lune .ico{transform:translateY(-130%) rotate(-90deg); opacity:0}
+html[data-theme="clair"] .t-soleil{color:#E39A00}
+body[data-vue="classe"] .theme-btn{display:none}
 .tabs{display:flex; gap:4px; padding:4px; border-radius:14px; background:var(--surface); border:1px solid var(--line)}
 .tabs a{text-decoration:none; padding:7px 14px; border-radius:10px; color:var(--muted); font-weight:700; font-size:15px; white-space:nowrap}
 .tabs a small{font-weight:400; opacity:.8}
@@ -83,7 +129,19 @@ body[data-vue="classe"] .logo-txt span{background:none; color:var(--accent)}
 main{max-width:1240px; margin:0 auto; padding:0 20px 60px}
 
 /* ---------- hero ---------- */
-.hero{padding:34px 0 22px}
+.hero{padding:30px 0 22px; display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:24px; align-items:center}
+.hero-illus svg{display:block; width:100%; height:auto; overflow:visible}
+.h-txt{font-family:var(--f-display); font-weight:700; font-size:17px; fill:var(--ink)}
+.h-blanc{fill:#fff; font-size:15px}
+.flotte{animation:flotte 6s ease-in-out infinite}
+.f2{animation-delay:-1.5s} .f3{animation-delay:-3s} .f4{animation-delay:-4.5s}
+@keyframes flotte{0%,100%{transform:translateY(0)} 50%{transform:translateY(-9px)}}
+.h-trophee{transform-origin:170px 150px; animation:trophee 5s ease-in-out infinite}
+@keyframes trophee{0%,100%{transform:rotate(-3deg)} 50%{transform:rotate(3deg) translateY(-4px)}}
+.etincelles path{transform-box:fill-box; transform-origin:center; animation:scintille 2.4s ease-in-out infinite}
+.etincelles path:nth-child(2){animation-delay:-.6s} .etincelles path:nth-child(3){animation-delay:-1.2s} .etincelles path:nth-child(4){animation-delay:-1.8s}
+@keyframes scintille{0%,100%{transform:scale(.6); opacity:.5} 50%{transform:scale(1.15); opacity:1}}
+@media (max-width:900px){ .hero{grid-template-columns:1fr} .hero-illus{display:none} }
 .kicker{display:inline-block; font-family:var(--f-display); font-weight:600; font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--cyan); border:1px solid rgba(59,232,255,.35); background:rgba(59,232,255,.08); border-radius:30px; padding:4px 12px; margin-bottom:14px}
 .hero h1{font-size:clamp(36px, 6vw, 64px); max-width:16ch; margin-bottom:.25em}
 .grad{background:linear-gradient(95deg,var(--cyan) 0%,var(--violet) 50%,var(--magenta) 100%); -webkit-background-clip:text; background-clip:text; color:transparent}
@@ -117,6 +175,12 @@ body[data-vue="eleve"] .carte{backdrop-filter:blur(6px); -webkit-backdrop-filter
 .niv-kicker{font-family:var(--f-display); font-size:12.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:0 0 2px}
 .niv-tete h2{font-size:24px; margin:0}
 .intro-carte{color:var(--muted); font-size:15.5px}
+.ico{width:1.15em; height:1.15em; flex:none; vertical-align:-.2em}
+[data-icone]{display:inline-flex}
+.btn [data-icone] .ico{width:18px; height:18px}
+.niv-deco{position:absolute; right:-14px; top:-10px; color:var(--ink); opacity:.06; pointer-events:none}
+.niv-deco .ico{width:150px; height:150px; stroke-width:1.4}
+.niv-tete{position:relative}
 
 /* ---------- profil : puces ---------- */
 .profil{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px}
@@ -140,14 +204,14 @@ select option{background:var(--bg-2); color:var(--ink)}
 
 /* ---------- tuiles de notes ---------- */
 .tuiles{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
-@media (min-width:1180px){ #liste-moyennes{grid-template-columns:repeat(3,minmax(0,1fr))} }
 @media (max-width:560px){ .tuiles{grid-template-columns:1fr} }
 .tuiles:empty{display:none}
 #liste-moy-facultatifs{margin-top:12px}
 .tuile{position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:4px 12px; padding:10px 12px 14px; border-radius:16px; background:var(--surface-2); border:1px solid var(--line); transition:border-color .2s, background .2s}
 .tuile:focus-within{border-color:var(--c); background:color-mix(in srgb, var(--c) 10%, var(--surface-2))}
-.pastille{width:40px; height:40px; border-radius:12px; display:grid; place-items:center; font-family:var(--f-display); font-weight:700; font-size:14px; letter-spacing:-.02em; color:#0B0E27; background:var(--c); box-shadow:0 6px 18px -8px var(--c)}
-.tuile label{font-weight:700; line-height:1.2; min-width:0; overflow-wrap:anywhere; hyphens:auto}
+.pastille{width:42px; height:42px; border-radius:13px; display:grid; place-items:center; color:#0B0E27; background:var(--c); box-shadow:0 6px 18px -8px var(--c)}
+.pastille .ico{width:22px; height:22px; stroke-width:2.1}
+.tuile label{font-weight:700; line-height:1.2; min-width:0; overflow-wrap:break-word; hyphens:manual}
 @media (max-width:560px){
   .tuile{gap:4px 10px}
   .tuile label{font-size:15.5px}
@@ -194,7 +258,8 @@ select option{background:var(--bg-2); color:var(--ink)}
 .score-sur{font-family:var(--f-display); font-size:16px; color:var(--muted); margin-top:2px}
 
 .mention{display:flex; align-items:center; justify-content:center; gap:8px; width:max-content; max-width:100%; margin:4px auto 6px; padding:8px 18px; border-radius:40px; font-family:var(--f-display); font-weight:700; font-size:18px; text-align:center; border:1px solid var(--line-2); background:var(--surface-2); color:var(--muted)}
-.mention svg{width:20px; height:20px; fill:currentColor; flex:none}
+.mention .ico{width:21px; height:21px; stroke-width:2.2}
+#mention-ico{display:inline-flex}
 .mention[data-p="non"]{color:var(--red); border-color:rgba(255,92,122,.45); background:rgba(255,92,122,.12)}
 .mention[data-p="admis"]{color:var(--cyan); border-color:rgba(59,232,255,.45); background:rgba(59,232,255,.12)}
 .mention[data-p="ab"],.mention[data-p="b"],.mention[data-p="tb"]{color:var(--green); border-color:rgba(61,245,166,.45); background:rgba(61,245,166,.12)}
@@ -231,7 +296,8 @@ select option{background:var(--bg-2); color:var(--ink)}
 .pilules button[aria-checked="true"].acquis::after{color:#0A7A4B}
 .etsi ul{list-style:none; padding:0; margin:8px 0 0; font-size:15px}
 .etsi li{display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px solid var(--line)}
-.etsi li .pastille{width:26px; height:26px; border-radius:8px; font-size:10.5px; box-shadow:none}
+.etsi li .pastille{width:28px; height:28px; border-radius:9px; box-shadow:none}
+.etsi li .pastille .ico{width:16px; height:16px}
 .etsi li .v{margin-left:auto; font-family:var(--f-display); font-weight:700}
 .etsi .imp{color:var(--red)} .etsi .acq{color:var(--green)}
 .etsi .phrase{font-size:15.5px; margin:10px 0 0}
@@ -248,8 +314,8 @@ summary{cursor:pointer; font-weight:700; color:var(--accent)}
 .btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; border:0; background:linear-gradient(135deg,var(--cyan),var(--violet)); color:#06101F; font-weight:700; border-radius:12px; padding:10px 16px; font-size:15px; text-decoration:none; box-shadow:0 10px 24px -12px rgba(59,232,255,.8); transition:transform .15s, filter .15s}
 .btn:hover{filter:brightness(1.08); transform:translateY(-1px)}
 .btn-sec{background:var(--surface-2); color:var(--ink); border:1px solid var(--line-2); box-shadow:none}
-body[data-vue="classe"] .btn{background:var(--accent); color:#fff; box-shadow:none}
-body[data-vue="classe"] .btn-sec{background:#fff; color:var(--accent); border:1px solid var(--line-2)}
+html body[data-vue="classe"] .btn{background:var(--accent); color:#fff; box-shadow:none}
+html body[data-vue="classe"] .btn-sec{background:#fff; color:var(--accent); border:1px solid var(--line-2)}
 .sauve{font-size:12.5px; color:var(--dim); margin:10px 0 0}
 .avert-court{display:block; margin-top:3px}
 
@@ -259,6 +325,7 @@ body[data-vue="classe"] .btn-sec{background:#fff; color:var(--accent); border:1p
   .barre-mobile:not([hidden]){display:flex; position:fixed; left:10px; right:10px; bottom:10px; z-index:30; align-items:center; gap:12px; justify-content:space-between; color:var(--ink); text-decoration:none; border-radius:18px; padding:10px 18px; background:color-mix(in srgb, var(--bg-2) 80%, transparent); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid var(--line-2); box-shadow:0 14px 34px -12px rgba(0,0,0,.8), inset 0 0 0 1px rgba(139,108,255,.25)}
   .barre-mobile{transition:transform .3s ease, opacity .3s}
   .barre-mobile.cachee{transform:translateY(140%); opacity:0; pointer-events:none}
+  .barre-mobile .ico{width:20px; height:20px}
   .barre-mobile b{font-family:var(--f-display); font-size:26px; letter-spacing:-.03em}
   .bm-l{font-size:13.5px; color:var(--muted)}
   .bm-m{font-family:var(--f-display); font-weight:700; font-size:14px; color:var(--green)}
@@ -283,7 +350,8 @@ body[data-vue="classe"] h2{font-size:21px; display:flex; align-items:center; gap
 .slot{position:relative; border:2px dashed var(--line-2); border-radius:16px; padding:14px 16px; background:var(--surface-2); transition:border-color .2s, background .2s; min-height:104px; display:flex; flex-direction:column; gap:6px}
 .slot.survol{border-color:var(--accent); background:#ECEAFF}
 .slot.plein{border-style:solid; border-color:#9BD8B6; background:#F0FAF4}
-.slot b{font-family:var(--f-display); font-size:17px}
+.slot b{font-family:var(--f-display); font-size:17px; display:flex; align-items:center; gap:8px}
+.slot b .ico{color:var(--accent); width:20px; height:20px}
 .slot .etat{font-size:14px; color:var(--muted)}
 .slot.plein .etat{color:#137343}
 .slot .slot-act{display:flex; gap:6px; margin-top:auto; flex-wrap:wrap}
@@ -342,7 +410,7 @@ body[data-vue="classe"] .puce:has(input:checked) .coche::after{border-color:#fff
 
 /* ---------- impression : toujours clair ---------- */
 @media print{
-  :root, body[data-vue]{
+  html body[data-vue]{
     --bg:#fff; --bg-2:#fff; --surface:#fff; --surface-2:#F3F4F8; --surface-3:#E3E6EF;
     --line:#D5D9E4; --line-2:#C2C8D6; --ink:#111; --muted:#444; --dim:#777;
     --cyan:#0A6C80; --green:#137343; --red:#B4233C; --accent:#3A2FD0; --champ:#fff;
@@ -350,7 +418,7 @@ body[data-vue="classe"] .puce:has(input:checked) .coche::after{border-color:#fff
   }
   body{background:#fff !important; font-size:12.5px}
   body::before{display:none}
-  .top,.tabs,.actions,.barre-mobile,.skip,.etsi,.import,#bloc-colonnes,.pied details,.hero .quete,.hero-sous,.sciences .aide,.intro-carte,.confettis{display:none !important}
+  .top,.tabs,.actions,.barre-mobile,.skip,.hero-illus,.niv-deco,.etsi,.import,#bloc-colonnes,.pied details,.hero .quete,.hero-sous,.sciences .aide,.intro-carte,.confettis{display:none !important}
   .hero{padding:0 0 8px} .hero h1{font-size:24px}
   .grad{color:#111; background:none}
   main{padding:0}

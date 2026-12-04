@@ -11,7 +11,16 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/space-grotesk-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=6">
+<script>
+  /* Thème choisi par l'élève (sinon celui de l'appareil), appliqué avant l'affichage */
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("dnbsim-theme"); } catch (e) {}
+    if (t !== "clair" && t !== "sombre") t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "clair" : "sombre";
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
 </head>
 <body data-vue="eleve">
 
@@ -23,10 +32,16 @@
       <img src="favicon.svg" alt="" width="40" height="40">
       <span class="logo-txt">DNB<span>sim</span></span>
     </a>
-    <nav class="tabs" aria-label="Espaces">
-      <a href="#eleve" data-tab="eleve" aria-current="page">Mon estimation</a>
-      <a href="#classe" data-tab="classe">Mode classe <small>profs</small></a>
-    </nav>
+    <div class="top-droite">
+      <nav class="tabs" aria-label="Espaces">
+        <a href="#eleve" data-tab="eleve" aria-current="page">Mon estimation</a>
+        <a href="#classe" data-tab="classe">Mode classe <small>profs</small></a>
+      </nav>
+      <button type="button" class="theme-btn" id="btn-theme" aria-pressed="false">
+        <span class="t-soleil"></span><span class="t-lune"></span>
+        <span class="sr-only" id="theme-txt">Passer en mode clair</span>
+      </button>
+    </div>
   </div>
 </header>
 
@@ -36,6 +51,7 @@
 <section id="eleve" class="vue" aria-labelledby="t-eleve">
 
   <div class="hero">
+   <div class="hero-txt">
     <p class="kicker">Brevet · session <span data-session>2026</span></p>
     <h1 id="t-eleve">Ton brevet, <span class="grad">en direct</span>.</h1>
     <p class="hero-sous">Entre tes moyennes : ta note se recalcule à chaque chiffre. Vise la mention suivante et découvre ce qu'il te faut pour l'atteindre.</p>
@@ -44,6 +60,42 @@
       <li><a href="#niv-2"><span class="q-num">2</span><span class="q-txt">Moyennes</span><span class="q-etat" id="q-2">0/12</span></a><i class="q-barre"><i id="qb-2"></i></i></li>
       <li><a href="#niv-3"><span class="q-num">3</span><span class="q-txt">Épreuves</span><span class="q-etat" id="q-3">0/6</span></a><i class="q-barre"><i id="qb-3"></i></i></li>
     </ol>
+   </div>
+
+    <!-- Illustration : trophée dans une jauge, notes qui flottent -->
+    <div class="hero-illus" aria-hidden="true">
+      <svg viewBox="0 0 340 300">
+        <defs>
+          <linearGradient id="h-arc" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="var(--arc-1)"/><stop offset=".55" stop-color="var(--arc-2)"/><stop offset="1" stop-color="var(--arc-3)"/>
+          </linearGradient>
+          <linearGradient id="h-or" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFE58A"/><stop offset="1" stop-color="#F5A70A"/>
+          </linearGradient>
+          <radialGradient id="h-halo"><stop offset="0" stop-color="var(--arc-2)" stop-opacity=".45"/><stop offset="1" stop-color="var(--arc-2)" stop-opacity="0"/></radialGradient>
+        </defs>
+        <circle cx="170" cy="155" r="120" fill="url(#h-halo)"/>
+        <circle cx="170" cy="155" r="92" fill="none" stroke="var(--surface-3)" stroke-width="16" stroke-linecap="round" stroke-dasharray="433 1000" transform="rotate(135 170 155)"/>
+        <circle class="h-arc" cx="170" cy="155" r="92" fill="none" stroke="url(#h-arc)" stroke-width="16" stroke-linecap="round" stroke-dasharray="330 1000" transform="rotate(135 170 155)"/>
+        <g class="h-trophee">
+          <path d="M140 112h60v26a30 30 0 0 1-60 0z" fill="url(#h-or)"/>
+          <path d="M140 120h-13a13 13 0 0 0 13 21M200 120h13a13 13 0 0 1-13 21" fill="none" stroke="#F5B524" stroke-width="6" stroke-linecap="round"/>
+          <path d="M162 167h16v14h-16z" fill="#E59A07"/>
+          <rect x="146" y="180" width="48" height="11" rx="4" fill="url(#h-or)"/>
+          <path d="M170 124l3.6 7.3 8 1.2-5.8 5.6 1.4 8-7.2-3.8-7.2 3.8 1.4-8-5.8-5.6 8-1.2z" fill="#FFF7D6"/>
+        </g>
+        <g class="flotte f1"><rect x="18" y="52" width="86" height="36" rx="12" fill="var(--bg-2)" stroke="var(--line-2)"/><rect x="26" y="60" width="20" height="20" rx="6" fill="#FF6B8B"/><text x="56" y="76" class="h-txt">15,5</text></g>
+        <g class="flotte f2"><rect x="246" y="34" width="84" height="36" rx="12" fill="var(--bg-2)" stroke="var(--line-2)"/><rect x="254" y="42" width="20" height="20" rx="6" fill="#4DA3FF"/><text x="284" y="58" class="h-txt">17</text></g>
+        <g class="flotte f3"><rect x="258" y="214" width="78" height="36" rx="12" fill="var(--bg-2)" stroke="var(--line-2)"/><rect x="266" y="222" width="20" height="20" rx="6" fill="#3BE8FF"/><text x="296" y="238" class="h-txt">18</text></g>
+        <g class="flotte f4"><rect x="10" y="206" width="104" height="36" rx="18" fill="url(#h-arc)"/><text x="62" y="229" text-anchor="middle" class="h-txt h-blanc">Mention TB</text></g>
+        <g class="etincelles" fill="var(--arc-1)">
+          <path d="M120 40l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+          <path d="M232 112l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="var(--arc-3)"/>
+          <path d="M98 150l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#FFC83D"/>
+          <path d="M214 268l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="var(--arc-2)"/>
+        </g>
+      </svg>
+    </div>
   </div>
 
   <div class="grille">
@@ -53,6 +105,7 @@
       <section class="carte niveau" id="niv-1" aria-labelledby="t-profil">
         <header class="niv-tete">
           <span class="niv-num" aria-hidden="true">1</span>
+          <span class="niv-deco" data-icone="profil"></span>
           <div><p class="niv-kicker">Niveau 1</p><h2 id="t-profil">Mon profil</h2></div>
         </header>
         <div class="profil">
@@ -78,6 +131,7 @@
       <section class="carte niveau" id="niv-2" aria-labelledby="t-cc">
         <header class="niv-tete">
           <span class="niv-num" aria-hidden="true">2</span>
+          <span class="niv-deco" data-icone="moyennes"></span>
           <div><p class="niv-kicker">Niveau 2 · contrôle continu · 40 %</p><h2 id="t-cc">Mes moyennes annuelles de 3e</h2></div>
         </header>
         <p class="intro-carte">Recopie la <strong>moyenne annuelle</strong> de chaque matière (bulletin ou Pronote). Toutes comptent pareil. <kbd>12,5</kbd> ou <kbd>12.5</kbd>, comme tu veux.</p>
@@ -90,6 +144,7 @@
       <section class="carte niveau" id="niv-3" aria-labelledby="t-ep">
         <header class="niv-tete">
           <span class="niv-num" aria-hidden="true">3</span>
+          <span class="niv-deco" data-icone="epreuves"></span>
           <div><p class="niv-kicker">Niveau 3 · épreuves finales · 60 %</p><h2 id="t-ep">Mes épreuves du brevet</h2></div>
         </header>
         <p class="intro-carte">Pas encore passé ? <strong>Laisse vide</strong> : on estime la note à partir de tes moyennes (en gris). Brevet blanc ou épreuve passée : écris ta note.</p>
@@ -130,7 +185,7 @@
         </div>
 
         <p class="mention" id="mention" data-p="vide">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9z"/></svg>
+          <span id="mention-ico"></span>
           <span id="mention-txt">Saisis tes moyennes</span>
         </p>
         <p class="fiabilite" id="fiabilite" aria-live="polite">Ta note apparaît dès la première moyenne.</p>
@@ -164,8 +219,8 @@
         </div>
 
         <div class="actions">
-          <button type="button" class="btn" id="btn-imprimer">Imprimer / PDF</button>
-          <button type="button" class="btn btn-sec" id="btn-reset">Recommencer</button>
+          <button type="button" class="btn" id="btn-imprimer"><span data-icone="imprimer"></span>Imprimer / PDF</button>
+          <button type="button" class="btn btn-sec" id="btn-reset"><span data-icone="reinit"></span>Tout réinitialiser</button>
         </div>
         <p class="sauve">Tes notes restent sur cet appareil. <span class="avert-court">Estimation pédagogique : seul le jury décide, et l'académie peut harmoniser les moyennes.</span></p>
       </div>
@@ -199,6 +254,7 @@
       <button type="button" class="btn" id="btn-colle">Lire le tableau (comme moyennes annuelles)</button>
     </details>
     <p class="erreur" id="erreur-import" role="alert" hidden></p>
+    <div class="actions"><button type="button" class="btn btn-sec" id="btn-reset-classe" hidden><span data-icone="reinit"></span>Tout effacer</button></div>
   </section>
 
   <section class="carte" id="bloc-blanc" aria-labelledby="t-blanc" hidden>
@@ -245,10 +301,10 @@
   </details>
 </footer>
 
-<script src="js/regles-dnb.js?v=3"></script>
-<script src="js/apparence.js?v=3"></script>
-<script src="js/calcul.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
-<script src="js/classe.js?v=3"></script>
+<script src="js/regles-dnb.js?v=6"></script>
+<script src="js/apparence.js?v=6"></script>
+<script src="js/calcul.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
+<script src="js/classe.js?v=6"></script>
 </body>
 </html>
