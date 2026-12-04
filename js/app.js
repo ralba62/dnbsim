@@ -397,7 +397,7 @@
     var fi = [];
     if (cc.manquantes.length) fi.push(pluriel(cc.manquantes.length, "moyenne") + " manquante" + (cc.manquantes.length > 1 ? "s" : ""));
     if (res.nbEstimees) fi.push(pluriel(res.nbEstimees, "épreuve") + " estimée" + (res.nbEstimees > 1 ? "s" : "") + " à partir des moyennes");
-    h += "<section class='fi-res'><div class='fi-note'>" + jaugeFiche(res.finale) + "<div><span>Note finale estimée</span><em>" + p.nom + "</em></div></div>" +
+    h += "<section class='fi-res'><div class='fi-note'>" + jaugeFiche(res.finale) + "<div><span>Note finale estimée</span>" + (["ab", "b", "tb"].indexOf(p.id) >= 0 ? "<small>Mention</small>" : "") + "<em>" + p.court + "</em></div></div>" +
       "<div class='fi-parts'><div><span>Contrôle continu · 40 %</span><b>" + f(cc.valeur) + "</b></div><div><span>Épreuves · 60 %</span><b>" + f(res.moyEpreuves) + "</b></div></div></section>";
     h += "<p class='fi-calc'>" + f(cc.valeur) + " × 0,4 + " + f(res.moyEpreuves) + " × 0,6 = <b>" + f(res.finale) + "</b>" + (fi.length ? " · " + fi.join(" · ") : "") + "</p>";
 
@@ -428,7 +428,7 @@
     var suiv = C.palierSuivant(R, res.finale), obj = "";
     if (suiv) {
       var r = C.etSi(R, res, suiv.min);
-      obj = "<p class='fi-obj'><b>Prochain objectif : " + suiv.nom + " (" + suiv.min + "/20).</b> Il manque " + f(suiv.min - res.finale) + (suiv.min - res.finale >= 2 ? " points" : " point") + " sur la note finale" +
+      obj = "<p class='fi-obj'><b>Prochain objectif : " + suiv.court + " (" + suiv.min + "/20).</b> Il manque " + f(suiv.min - res.finale) + (suiv.min - res.finale >= 2 ? " points" : " point") + " sur la note finale" +
         (r.besoinMoy <= 20 ? ", soit " + f(Math.ceil(r.besoinMoy * 10 - 1e-9) / 10, 1) + "/20 de moyenne aux épreuves (au lieu de " + f(res.moyEpreuves, 1) + ")." : " : hors d'atteinte avec les épreuves seules.") + "</p>";
     }
     t2 += obj;
@@ -437,7 +437,7 @@
     var t3 = "<table class='fi-paliers'><thead><tr><th>Paliers du brevet</th><th class='n'>Seuil</th><th class='n'>Pour toi</th></tr></thead><tbody>";
     R.paliers.slice(1).forEach(function (q) {
       var ok = res.finale + 1e-9 >= q.min;
-      t3 += "<tr class='" + (q.id === p.id ? "actuel" : "") + "'><td>" + q.nom + "</td><td class='n'>" + q.min + "</td><td class='n'>" + (ok ? "✓ atteint" : "encore +" + f(q.min - res.finale)) + "</td></tr>";
+      t3 += "<tr class='" + (q.id === p.id ? "actuel" : "") + "'><td>" + q.court + "</td><td class='n'>" + q.min + "</td><td class='n'>" + (ok ? "✓ atteint" : "encore +" + f(q.min - res.finale)) + "</td></tr>";
     });
     t3 += "</tbody></table>";
     t2 += t3;

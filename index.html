@@ -11,7 +11,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/space-grotesk-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/atkinson-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=13">
 <script>
   /* Thème choisi par l'élève (sinon celui de l'appareil), appliqué avant l'affichage */
   (function () {
@@ -241,6 +241,7 @@
 
 <!-- =========================== MODE CLASSE =========================== -->
 <section id="classe" class="vue" aria-labelledby="t-classe" hidden>
+  <dialog id="dlg-eleve" class="dlg" aria-label="Vérifier les notes de l'élève"></dialog>
   <div class="classe-tete">
     <h1 id="t-classe">Mode classe</h1>
     <p class="lead">Estimez le résultat de toute une classe à partir d'un export de moyennes annuelles (Pronote, tableur). <strong>Le fichier est lu uniquement sur votre ordinateur</strong> : rien n'est envoyé sur Internet, rien n'est conservé après fermeture de la page.</p>
@@ -290,7 +291,7 @@
     <div class="table-scroll">
       <table class="tableau" id="tableau"></table>
     </div>
-    <p class="aide">En italique : épreuve estimée à partir des moyennes. ⚠ : moyenne absente, « Abs » ou « N.R. » retirée du calcul (détail dans la colonne Remarques). Cliquez sur un en-tête pour trier. L'export CSV garde les vrais noms.</p>
+    <p class="aide">En italique : épreuve estimée à partir des moyennes. ⚠ : moyenne absente, « Abs » ou « N.R. » retirée du calcul (détail dans la colonne Remarques). Cliquez sur un en-tête pour trier, <b>sur un nom pour vérifier ou corriger les notes de l'élève</b> (✎ : corrigé à la main). L'export CSV garde les vrais noms et les corrections.</p>
   </section>
 </section>
 
@@ -307,10 +308,10 @@
   </details>
 </footer>
 
-<script src="js/regles-dnb.js?v=11"></script>
-<script src="js/apparence.js?v=11"></script>
-<script src="js/calcul.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
-<script src="js/classe.js?v=11"></script>
+<script src="js/regles-dnb.js?v=13"></script>
+<script src="js/apparence.js?v=13"></script>
+<script src="js/calcul.js?v=13"></script>
+<script src="js/app.js?v=13"></script>
+<script src="js/classe.js?v=13"></script>
 </body>
 </html>

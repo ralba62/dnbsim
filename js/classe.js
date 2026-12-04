@@ -10,6 +10,8 @@
   /* sources[0..2] = trimestres 1 à 3 ; sources[3] = tableau de moyennes annuelles ; blanc = brevet blanc */
   var sources = [null, null, null, null], blanc = null;
   var sciencesChoix = [], tri = { col: "finale", sens: -1 }, resultats = [], masquer = false;
+  // Corrections manuelles, en mémoire seulement : corrections[clé élève]["cc:francais"] = 12 | "D" | null
+  var corrections = {};
   var NOMS_SOURCES = ["Trimestre 1", "Trimestre 2", "Trimestre 3", "Moyennes annuelles"];
 
   /* =================== lecture des fichiers =================== */
@@ -335,10 +337,19 @@
       });
       Object.keys(e.blanc).forEach(function (id) { d.epreuves[id] = e.blanc[id]; });
 
+      // Valeurs automatiques (avant correction), puis corrections manuelles du professeur
+      var auto = { moyennes: Object.assign({}, d.moyennes), facultatifs: Object.assign({}, d.facultatifs), epreuves: Object.assign({}, d.epreuves) };
+      var corr = corrections[k] || {}, corriges = {};
+      Object.keys(corr).forEach(function (a) {
+        var q = a.split(":");
+        (q[0] === "cc" ? d.moyennes : q[0] === "fac" ? d.facultatifs : d.epreuves)[q[1]] = corr[a];
+        corriges[q[1]] = true;
+      });
+
       // Remarques regroupées : « N.R. Fr (T1) · Abs HG, EMC (T1, T2) » ou « Abs partout »
       var nbCc = Object.keys(e.cellules).filter(function (a) { return a.indexOf("cc:") === 0; }).length;
       [["nr", "N.R."], ["abs", "Abs"], ["illisible", "illisible"]].forEach(function (t) {
-        var ids = Object.keys(signal[t[0]]);
+        var ids = Object.keys(signal[t[0]]).filter(function (id) { return !corriges[id]; });
         if (!ids.length) return;
         if (t[0] === "abs" && nbCc && ids.length >= nbCc) { rq.push("Abs partout"); return; }
         var parTrim = {};
@@ -355,10 +366,12 @@
       var trims = e.sources.filter(function (s) { return s < 3; }).length;
       r.trims = nbTrim ? trims + "/" + nbTrim : "—";
       if (nbTrim && trims < nbTrim) rq.unshift("absent de " + (nbTrim - trims) + " fichier" + (nbTrim - trims > 1 ? "s" : ""));
-      var manq = r.cc.manquantes.filter(function (id) { return !e.cellules["cc:" + id] || !e.cellules["cc:" + id].length; });
+      var manq = r.cc.manquantes.filter(function (id) { return !corriges[id] && (!e.cellules["cc:" + id] || !e.cellules["cc:" + id].length); });
       if (manq.length && manq.length < R.disciplines.length) rq.push("sans moyenne : " + manq.map(function (id) { return (A[id] || {}).abrev || id; }).join(", "));
       r.remarques = rq;
-      r.incomplet = rq.length > 0 || r.cc.manquantes.length > 0;
+      r.incomplet = rq.length > 0 || r.cc.manquantes.some(function (id) { return !corriges[id]; });
+      r.corriges = Object.keys(corriges).map(function (id) { return (A[id] || {}).abrev || id; });
+      r.cle = k; r.cellules = e.cellules; r.blancNotes = e.blanc; r.auto = auto;
       return r;
     });
 
@@ -408,14 +421,17 @@
     });
     h += "</tr></thead><tbody>";
     res.forEach(function (r) {
-      h += "<tr" + (r.incomplet ? " class='incomplet'" : "") + ">";
-      h += "<th scope='row'>" + echap(nomAffiche(r)) + "</th><td class='tr'>" + r.trims + "</td><td>" + f(r.cc.valeur) + "</td>";
+      h += "<tr class='" + (r.incomplet ? "incomplet" : "") + (r.corriges.length ? " corrige" : "") + "'>";
+      h += "<th scope='row'><button type='button' class='lien-eleve' data-cle='" + echap(r.cle) + "' title='Vérifier et corriger les notes'>" + echap(nomAffiche(r)) + "</button></th><td class='tr'>" + r.trims + "</td><td>" + f(r.cc.valeur) + "</td>";
       r.epreuves.forEach(function (e) { h += "<td" + (e.source === "estimee" ? " class='est'" : "") + ">" + f(e.note, 1) + "</td>"; });
       h += "<td>" + f(r.moyEpreuves) + "</td><td class='fin'>" + f(r.finale) + "</td>";
       h += "<td>" + (r.palier ? "<span class='m' data-p='" + r.palier.id + "'>" + r.palier.court + "</span>" : "—") + "</td>";
-      h += "<td class='rq'>" + echap(r.remarques.join(" · ")) + "</td></tr>";
+      h += "<td class='rq'>" + echap(r.remarques.join(" · ")) + (r.corriges.length ? "<span class='corr'>" + (r.remarques.length ? " · " : "") + "✎ corrigé : " + echap(r.corriges.join(", ")) + "</span>" : "") + "</td></tr>";
     });
     tab.innerHTML = h + "</tbody>";
+    tab.querySelectorAll(".lien-eleve").forEach(function (b) {
+      b.addEventListener("click", function () { ouvrirEleve(b.dataset.cle); });
+    });
     tab.querySelectorAll("thead th").forEach(function (th) {
       var go = function () {
         var c = th.dataset.col;
@@ -446,6 +462,85 @@
 
   function echap(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
+
+  /* =================== vérifier / corriger un élève =================== */
+  var TXT_CELL = { nr: "N.R.", abs: "Abs", illisible: "?", disp: "Disp", vide: "" };
+  function afficherValeur(v) { return v === "D" ? "Disp" : C.estNombre(v) ? f(v) : ""; }
+
+  function ouvrirEleve(k) {
+    var r = resultats.filter(function (x) { return x.cle === k; })[0];
+    if (!r) return;
+    var dlg = $("dlg-eleve"), corr = corrections[k] || {};
+    var nbS = [0, 1, 2, 3].filter(function (s) { return sources[s]; });
+    var tete = nbS.map(function (s) { return "<th>" + (s < 3 ? "T" + (s + 1) : "Annuel") + "</th>"; }).join("");
+
+    function ligne(type, id, nom, autoVal, detail, placeholder) {
+      var a = type + ":" + id, corrige = Object.prototype.hasOwnProperty.call(corr, a);
+      var val = corrige ? afficherValeur(corr[a]) : afficherValeur(autoVal);
+      var pb = /N\.R\.|Abs|\?/.test(detail.join(" ")) || (type === "cc" && !C.estNombre(autoVal) && autoVal !== "D");
+      return "<tr class='" + (pb && !corrige ? "pb" : "") + (corrige ? " fait" : "") + "'><th scope='row'><span class='pt' style='--c:" + ((A[id] || {}).couleur || "#999") + "'></span>" + nom + "</th>" +
+        detail.map(function (x) { return "<td>" + x + "</td>"; }).join("") +
+        "<td class='saisie-c'><input type='text' inputmode='decimal' autocomplete='off' data-cle='" + a + "' data-auto='" + afficherValeur(autoVal) + "' value='" + val + "' placeholder='" + (placeholder || "vide") + "' aria-label='" + nom + "'></td></tr>";
+    }
+    function detailCellules(a) {
+      var liste = r.cellules[a] || [];
+      return nbS.map(function (s) {
+        var c = liste.filter(function (x) { return x.s === s; })[0];
+        if (!c) return "—";
+        return c.c.t === "num" ? f(c.c.v) : "<b>" + (TXT_CELL[c.c.t] || "") + "</b>";
+      });
+    }
+
+    var h = "<form method='dialog' class='dlg-form'><header><h3>" + echap(nomAffiche(r)) + "</h3><button type='button' class='dlg-x' aria-label='Fermer'>×</button></header>";
+    h += "<p class='aide'>Les valeurs lues dans les fichiers sont à gauche. Corrigez la colonne <b>Retenue</b> : une note, <b>Disp</b> (EPS ou LV2) ou vide pour ne pas compter la matière.</p>";
+    h += "<table class='dlg-tab'><thead><tr><th>Moyennes</th>" + tete + "<th>Retenue</th></tr></thead><tbody>";
+    R.disciplines.forEach(function (d) { h += ligne("cc", d.id, d.nom, r.auto.moyennes[d.id], detailCellules("cc:" + d.id)); });
+    R.facultatifs.forEach(function (fa) {
+      if (!r.cellules["fac:" + fa.id] && !Object.prototype.hasOwnProperty.call(corr, "fac:" + fa.id)) return;
+      h += ligne("fac", fa.id, fa.nom + " (option)", r.auto.facultatifs[fa.id], detailCellules("fac:" + fa.id));
+    });
+    h += "</tbody></table>";
+    h += "<table class='dlg-tab'><thead><tr><th>Épreuves</th><th>Brevet blanc</th><th>Retenue</th></tr></thead><tbody>";
+    R.epreuves.forEach(function (ep, i) {
+      var b = r.blancNotes[ep.id];
+      var est = r.epreuves[i].estimation;
+      h += ligne("ep", ep.id, ep.nom, r.auto.epreuves[ep.id], [C.estNombre(b) ? f(b) : "—"], est !== null && est !== undefined ? "estimée " + f(est, 1) : "vide");
+    });
+    h += "</tbody></table><p class='erreur' id='dlg-err' hidden></p>";
+    h += "<footer><button type='button' class='btn btn-sec' id='dlg-annuler'" + (Object.keys(corr).length ? "" : " hidden") + ">Revenir aux valeurs des fichiers</button>" +
+      "<span class='esp'></span><button type='button' class='btn btn-sec dlg-x2'>Fermer</button><button type='submit' class='btn' id='dlg-ok'>Enregistrer</button></footer></form>";
+    dlg.innerHTML = h;
+
+    var fermer = function () { dlg.close(); };
+    dlg.querySelector(".dlg-x").addEventListener("click", fermer);
+    dlg.querySelector(".dlg-x2").addEventListener("click", fermer);
+    $("dlg-annuler").addEventListener("click", function () {
+      delete corrections[k]; dlg.close(); calculer();
+    });
+    dlg.querySelector("form").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var nouv = {}, err = [];
+      dlg.querySelectorAll("input[data-cle]").forEach(function (inp) {
+        var a = inp.dataset.cle, txt = inp.value.trim();
+        inp.removeAttribute("aria-invalid");
+        if (txt.replace(".", ",") === inp.dataset.auto) return; // inchangé
+        var v = C.lireNote(txt);
+        var id = a.split(":")[1];
+        var dispOk = a.indexOf("cc:") === 0 && R.disciplines.some(function (x) { return x.id === id && x.dispensable; });
+        if ((typeof v === "number" && isNaN(v)) || (v === "D" && !dispOk)) { err.push(inp.getAttribute("aria-label")); inp.setAttribute("aria-invalid", "true"); return; }
+        nouv[a] = v;
+      });
+      var e = $("dlg-err");
+      if (err.length) { e.hidden = false; e.textContent = "Valeur non reconnue : " + err.join(", ") + ". Une note entre 0 et 20, « Disp » (EPS ou LV2 seulement) ou vide."; return; }
+      if (Object.keys(nouv).length) corrections[k] = nouv; else delete corrections[k];
+      dlg.close();
+      calculer();
+    });
+    dlg.showModal();
+    var premier = dlg.querySelector("tr.pb input") || dlg.querySelector("input");
+    if (premier) premier.focus();
+  }
+
   /* =================== export =================== */
   function exporter() {
     var q = function (s) { s = String(s); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -454,7 +549,7 @@
       .concat(["Moyenne épreuves", "Note finale", "Résultat", "Épreuves estimées", "Remarques"]).map(q).join(";")];
     resultats.forEach(function (r) {
       lignesCsv.push([q(r.nom), q(r.trims), n(r.cc.valeur)].concat(r.epreuves.map(function (e) { return n(e.note); }))
-        .concat([n(r.moyEpreuves), n(r.finale), q(r.palier ? r.palier.court : ""), r.nbEstimees, q(r.remarques.join(" · "))]).join(";"));
+        .concat([n(r.moyEpreuves), n(r.finale), q(r.palier ? r.palier.court : ""), r.nbEstimees, q(r.remarques.concat(r.corriges.length ? ["corrigé à la main : " + r.corriges.join(", ")] : []).join(" · "))]).join(";"));
     });
     var blob = new Blob(["﻿" + lignesCsv.join("\r\n")], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a");
@@ -479,7 +574,7 @@
 
   $("btn-reset-classe").addEventListener("click", function () {
     if (!confirm("Tout effacer ? Les fichiers importés et les résultats seront retirés de la page.")) return;
-    sources = [null, null, null, null]; blanc = null; sciencesChoix = []; resultats = [];
+    sources = [null, null, null, null]; blanc = null; sciencesChoix = []; resultats = []; corrections = {};
     $("colle").value = "";
     $("classe-sciences").innerHTML = "";
     if (masquer) $("btn-noms").click();
